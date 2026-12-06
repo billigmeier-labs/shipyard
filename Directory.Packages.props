@@ -3,7 +3,7 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup Label="API">
-    <PackageVersion Include="AWSSDK.AppConfigData" Version="4.1.0.2" />
+    <PackageVersion Include="AWSSDK.AppConfigData" Version="4.1.0.3" />
     <PackageVersion Include="Npgsql.OpenTelemetry" Version="11.0.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
@@ -13,16 +13,16 @@
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="11.0.0" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <PackageVersion Include="Microsoft.FeatureManagement" Version="4.8.0" />
-    <PackageVersion Include="Serilog.AspNetCore" Version="11.0.0" />
+    <PackageVersion Include="Serilog.AspNetCore" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup Label="Console">
-    <PackageVersion Include="AWSSDK.AppConfig" Version="4.1.0.2" />
-    <PackageVersion Include="AWSSDK.CloudWatch" Version="4.1.1.2" />
-    <PackageVersion Include="AWSSDK.CloudWatchLogs" Version="4.1.0.2" />
-    <PackageVersion Include="AWSSDK.CostExplorer" Version="4.1.1" />
-    <PackageVersion Include="AWSSDK.ECS" Version="4.1.1.1" />
-    <PackageVersion Include="AWSSDK.S3" Version="4.1.2" />
-    <PackageVersion Include="AWSSDK.SimpleSystemsManagement" Version="4.1.2" />
+    <PackageVersion Include="AWSSDK.AppConfig" Version="4.1.0.3" />
+    <PackageVersion Include="AWSSDK.CloudWatch" Version="4.1.2.1" />
+    <PackageVersion Include="AWSSDK.CloudWatchLogs" Version="4.1.0.3" />
+    <PackageVersion Include="AWSSDK.CostExplorer" Version="4.1.2" />
+    <PackageVersion Include="AWSSDK.ECS" Version="4.1.1.2" />
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.4" />
+    <PackageVersion Include="AWSSDK.SimpleSystemsManagement" Version="4.1.2.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.0" />
   </ItemGroup>
   <ItemGroup Label="Load generator">
@@ -34,7 +34,7 @@
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
-    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 </Project>
