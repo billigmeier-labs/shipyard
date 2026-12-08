@@ -143,7 +143,12 @@ jobs:
           RESULT: ${{ steps.work.outputs.structured_output }}
         run: |
           if [ "$(jq -r '.opened_pr // false' <<<"${RESULT:-{\}}")" != true ]; then echo "No PR opened."; exit 0; fi
-          PR=$(jq -r .pr_number <<<"$RESULT")
+          # Found by the agent's branch (agent/<issue>-<slug>), not the agent's pr_number: it can't run `gh pr view`,
+          # so when `gh pr create` output is cut off it reports no number, and its PR was left without auto-merge.
+          PR=$(gh pr list --state open --json number,headRefName \
+            --jq "[.[] | select(.headRefName | startswith(\"agent/$ISSUE-\"))] | first | .number // empty")
+          [ -n "$PR" ] || PR=$(jq -r '.pr_number // empty' <<<"$RESULT")
+          [ -n "$PR" ] || { echo "::error::The agent says it opened a PR, but there's no open PR on an agent/$ISSUE-* branch."; exit 1; }
           gh pr edit "$PR" --add-label agent
           gh pr merge "$PR" --auto --squash
 
