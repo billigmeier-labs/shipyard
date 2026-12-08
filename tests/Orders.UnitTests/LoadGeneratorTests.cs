@@ -154,6 +154,177 @@ public class LoadGeneratorTests
         Assert.Contains(LoadPlan.Journeys, j => j.Name == Journeys.Search);
     }
 
+    private static readonly string CustomersJson = $$"""[{ "id": "{{Guid.NewGuid()}}", "name": "Ada" }]""";
+    private static readonly string ProductsJson = $$"""[{ "id": "{{Guid.NewGuid()}}", "sku": "SKU-1", "name": "Kettle", "stock": 3 }]""";
+    private const string OrdersJson = """{ "items": [], "totalCount": 0 }""";
+
+    private static OrdersApi ApiWith(Func<HttpRequestMessage, HttpResponseMessage> answer, LoadStats? stats = null) =>
+        new(new HttpClient(new FuncHandler(answer)) { BaseAddress = new Uri("http://api/") }, stats ?? new LoadStats());
+
+    private static HttpResponseMessage Json(string json) =>
+        new(System.Net.HttpStatusCode.OK) { Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json") };
+
+    private static HttpResponseMessage CatalogAnswer(HttpRequestMessage r, System.Net.HttpStatusCode? ordersStatus = null, string? customers = null, string? products = null) =>
+        r.RequestUri!.AbsolutePath switch
+        {
+            "/api/customers" => Json(customers ?? CustomersJson),
+            "/api/products" => Json(products ?? ProductsJson),
+            _ => ordersStatus is { } status ? new HttpResponseMessage(status) : Json(OrdersJson),
+        };
+
+    [Fact]
+    public async Task Catalog_Load_ReadsCustomersProductsAndOrders()
+    {
+        var catalog = await Catalog.LoadAsync(ApiWith(r => CatalogAnswer(r)), TestContext.Current.CancellationToken);
+
+        Assert.Equal("Ada", Assert.Single(catalog.Customers).Name);
+        Assert.Equal("SKU-1", Assert.Single(catalog.Products).Sku);
+        Assert.Empty(catalog.Orders);
+    }
+
+    [Fact]
+    public async Task Catalog_Load_ReportsEveryStatusWhenARequestFails()
+    {
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Catalog.LoadAsync(ApiWith(r => CatalogAnswer(r, System.Net.HttpStatusCode.BadGateway)), TestContext.Current.CancellationToken));
+
+        Assert.Equal("Could not read the catalog (customers 200, products 200, orders 502).", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("[]", null)]
+    [InlineData(null, "[]")]
+    public async Task Catalog_Load_NoCustomersOrProducts_SuggestsSeedData(string? customers, string? products)
+    {
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Catalog.LoadAsync(ApiWith(r => CatalogAnswer(r, null, customers, products)), TestContext.Current.CancellationToken));
+
+        Assert.Equal("The target has no customers or products. Is SEED_DATA=true?", ex.Message);
+    }
+
+    [Fact]
+    public async Task Catalog_Load_NullOrdersBody_MeansNoOrders()
+    {
+        var catalog = await Catalog.LoadAsync(
+            ApiWith(r => r.RequestUri!.AbsolutePath == "/api/orders" ? Json("null") : CatalogAnswer(r)), TestContext.Current.CancellationToken);
+
+        Assert.Empty(catalog.Orders);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Requests_ThatGetNoResponse_AreRecordedAsStatusZeroWithTheErrorName(bool post)
+    {
+        var stats = new LoadStats();
+        var api = ApiWith(_ => throw new HttpRequestException("boom"), stats);
+
+        var (result, body) = post
+            ? await api.PostAsync<object>("j", "POST /x", "x", new { }, TestContext.Current.CancellationToken)
+            : await api.GetAsync<object>("j", "GET /x", "x", TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, result.Status);
+        Assert.Equal(nameof(HttpRequestException), result.Error);
+        Assert.True(result.Failed);
+        Assert.Null(body);
+        Assert.Equal((1, 1), (stats.Total, stats.Failed));
+    }
+
+    [Fact]
+    public async Task Requests_WithBadJson_AreRecordedAsNoResponse()
+    {
+        var stats = new LoadStats();
+        var api = ApiWith(_ => Json("{ not json"), stats);
+
+        var (get, _) = await api.GetAsync<List<Customer>>("j", "GET /x", "x", TestContext.Current.CancellationToken);
+        var (post, _) = await api.PostAsync<List<Customer>>("j", "POST /x", "x", new { }, TestContext.Current.CancellationToken);
+
+        Assert.Equal((0, "JsonException"), (get.Status, get.Error));
+        Assert.Equal((0, "JsonException"), (post.Status, post.Error));
+        Assert.Equal(2, stats.Failed);
+    }
+
+    [Fact]
+    public async Task Requests_CancelledByTheCaller_Propagate()
+    {
+        using var cts = new CancellationTokenSource();
+        var api = ApiWith(_ =>
+        {
+            cts.Cancel();
+            throw new TaskCanceledException();
+        });
+
+        await Assert.ThrowsAsync<TaskCanceledException>(() => api.GetAsync<object>("j", "GET /x", "x", cts.Token));
+        await Assert.ThrowsAsync<TaskCanceledException>(() => api.PostAsync<object>("j", "POST /x", "x", new { }, cts.Token));
+    }
+
+    [Fact]
+    public void Catalog_CreatedOrders_AreTakenOldestFirstAndCappedAtFiveHundred()
+    {
+        var catalog = new Catalog { Customers = [], Products = [], Orders = [] };
+        var ids = Enumerable.Range(0, 502).Select(_ => Guid.NewGuid()).ToList();
+        foreach (var id in ids)
+        {
+            catalog.AddCreated(id);
+        }
+
+        Assert.True(catalog.TryTakeCreated(out var first));
+        Assert.Equal(ids[2], first);
+
+        catalog.ReturnCreated(first);
+        var taken = new List<Guid>();
+        while (catalog.TryTakeCreated(out var id))
+        {
+            taken.Add(id);
+        }
+
+        Assert.Equal(500, taken.Count);
+        Assert.Equal(ids[3], taken[0]);
+        Assert.Equal(first, taken[^1]);
+        Assert.False(catalog.TryTakeCreated(out _));
+    }
+
+    [Fact]
+    public async Task Restock_PostsTheMissingQuantity_CountsSuccessesAndLogsFailures()
+    {
+        var ok = new Product(Guid.NewGuid(), "SKU-OK", "Kettle", 30);
+        var low = new Product(Guid.NewGuid(), "SKU-LOW", "Lamp", 4);
+        var broken = new Product(Guid.NewGuid(), "SKU-BAD", "Desk", 0);
+        var bodies = new List<string>();
+        var api = ApiWith(r =>
+        {
+            bodies.Add(r.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken).Result);
+            return r.RequestUri!.AbsolutePath.Contains(low.Id.ToString(), StringComparison.Ordinal)
+                ? Json("{}")
+                : new HttpResponseMessage(System.Net.HttpStatusCode.InternalServerError);
+        });
+        var log = new List<string>();
+
+        var restocked = await Restock.RunAsync(api, [ok, low, broken], log.Add, TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, restocked);
+        Assert.Equal(["""{"quantity":96}""", """{"quantity":100}"""], bodies);
+        Assert.Equal(["Could not restock SKU-BAD (status 500).", "Restocked 1 of 3 products to at least 100."], log);
+    }
+
+    [Fact]
+    public async Task Restock_LogsTheErrorNameWhenThereWasNoResponse()
+    {
+        var api = ApiWith(_ => throw new HttpRequestException("boom"));
+        var log = new List<string>();
+
+        var restocked = await Restock.RunAsync(api, [new Product(Guid.NewGuid(), "SKU-BAD", "Desk", 0)], log.Add, TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, restocked);
+        Assert.Equal("Could not restock SKU-BAD (status 0, HttpRequestException).", log[0]);
+    }
+
+    private sealed class FuncHandler(Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(answer(request));
+    }
+
     private sealed class RecordingHandler : HttpMessageHandler
     {
         public List<(string Method, string Journey)> Seen { get; } = [];
