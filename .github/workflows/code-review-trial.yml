@@ -29,11 +29,10 @@ jobs:
         with:
           fetch-depth: 0
       - name: Check out the PR
-        env:
-          GH_TOKEN: ${{ github.token }}
+        # By the PR's permanent ref, so a merged PR whose branch is deleted works too.
         run: |
-          gh pr checkout "$PR"
-          git fetch origin main
+          git fetch origin "pull/$PR/head:pr-$PR" main
+          git checkout "pr-$PR"
 
       - name: /code-review
         id: review
