@@ -10,7 +10,7 @@ terraform {
 
   backend "s3" {
     bucket       = "joshb-terraform-state-983889169993"
-    key          = "orders-demo/base.tfstate"
+    key          = "shipyard/base.tfstate"
     region       = "us-east-1"
     encrypt      = true
     use_lockfile = true
@@ -22,7 +22,7 @@ provider "aws" {
 
   default_tags {
     tags = {
-      project = "orders-demo"
+      project = "shipyard"
       # Everything in this layer is kept between demos; `just env down`'s leftover check skips it.
       demo-run = "persistent"
     }

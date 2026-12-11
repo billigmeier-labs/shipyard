@@ -2,7 +2,7 @@ data "terraform_remote_state" "base" {
   backend = "s3"
   config = {
     bucket = "joshb-terraform-state-983889169993"
-    key    = "orders-demo/base.tfstate"
+    key    = "shipyard/base.tfstate"
     region = "us-east-1"
   }
 }
@@ -25,7 +25,7 @@ data "aws_subnets" "public" {
 locals {
   base       = data.terraform_remote_state.base.outputs
   account_id = data.aws_caller_identity.current.account_id
-  name       = "orders-demo"
+  name       = "shipyard"
   domain     = local.base.domain
   subnet_ids = sort(data.aws_subnets.public.ids)
   ecr        = local.base.ecr_repository_urls
@@ -38,7 +38,7 @@ locals {
 
   # Persistent bucket in the base layer (same name there); computed here so this layer does not need
   # the base layer's newer outputs to plan.
-  metrics_bucket = "orders-demo-metrics-${local.account_id}"
+  metrics_bucket = "shipyard-metrics-${local.account_id}"
 
   # Long-running services. desired is what the service runs once an image exists. bake_minutes is how
   # long ECS keeps watching the deployment alarms after the new tasks are healthy: staging is short so

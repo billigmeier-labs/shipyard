@@ -12,13 +12,13 @@ public sealed class AwsLoadGenerator(IAmazonECS ecs, ConsoleOptions options, IDe
 {
     public const string StartedBy = "orders-console";
     public const string ProjectTagKey = "project";
-    public const string ProjectTagValue = "orders-demo";
+    public const string ProjectTagValue = "shipyard";
 
     /// <summary>The console's task role may stop only tasks with this tag (infra/terraform/env/iam.tf), so it can never stop a service task.</summary>
     public const string ComponentTagKey = "component";
     public const string ComponentTagValue = "loadgen";
 
-    /// <summary>Every demo resource carries the run number (SSM /orders-demo/demo-run), so the scoreboard can show a run's cost.</summary>
+    /// <summary>Every demo resource carries the run number (SSM /shipyard/demo-run), so the scoreboard can show a run's cost.</summary>
     public const string RunTagKey = "demo-run";
 
     public async Task<LoadStatus> GetStatusAsync(CancellationToken ct)
@@ -65,7 +65,7 @@ public sealed class AwsLoadGenerator(IAmazonECS ecs, ConsoleOptions options, IDe
         }
     }
 
-    /// <summary>The loadgen RunTask call. Tasks don't inherit tags by default, so the task gets <c>project=orders-demo</c> itself
+    /// <summary>The loadgen RunTask call. Tasks don't inherit tags by default, so the task gets <c>project=shipyard</c> itself
     /// and Cost Explorer counts it with the rest of the demo, plus <c>component=loadgen</c>, which is what lets the console
     /// stop it, and <c>demo-run=&lt;N&gt;</c> when the run is known. (Setting the tags needs ecs:TagResource.)</summary>
     internal RunTaskRequest RunTaskRequestFor(string scenario, int durationMinutes, string? run = null) =>

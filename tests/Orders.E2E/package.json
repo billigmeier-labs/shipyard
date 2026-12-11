@@ -1,7 +1,7 @@
 {
   "name": "orders-e2e",
   "private": true,
-  "description": "Playwright end-to-end suite for the Orders demo console",
+  "description": "Playwright end-to-end suite for the Shipyard console",
   "engines": {
     "node": ">=24"
   },

@@ -8,7 +8,7 @@ locals {
   github_oidc_host         = "token.actions.githubusercontent.com"
   github_oidc_provider_arn = data.aws_iam_openid_connect_provider.github.arn
   # GitHub issues this org's OIDC tokens with the immutable subject format (owner and repo IDs),
-  # e.g. repo:billigmeier-labs@354132701/orders-demo@1450435209:ref:refs/heads/main. A job that names
+  # e.g. repo:billigmeier-labs@354132701/shipyard@1450435209:ref:refs/heads/main. A job that names
   # a GitHub environment gets repo:<owner@id>/<repo@id>:environment:<name> instead of the ref.
   repo_sub = "repo:${var.github_repo_immutable}"
   env_sub  = "${local.repo_sub}:environment"
@@ -98,8 +98,8 @@ locals {
   ecr_preview_arn = aws_ecr_repository.preview.arn
   cluster_arn     = "arn:${local.partition}:ecs:${var.region}:${local.account_id}:cluster/${local.cluster_name}"
   service_arns    = "arn:${local.partition}:ecs:${var.region}:${local.account_id}:service/${local.cluster_name}"
-  ssm_arn         = "arn:${local.partition}:ssm:${var.region}:${local.account_id}:parameter/orders-demo/*"
-  log_group_arn   = "arn:${local.partition}:logs:${var.region}:${local.account_id}:log-group:/ecs/orders-demo/*"
+  ssm_arn         = "arn:${local.partition}:ssm:${var.region}:${local.account_id}:parameter/shipyard/*"
+  log_group_arn   = "arn:${local.partition}:logs:${var.region}:${local.account_id}:log-group:/ecs/shipyard/*"
   elb_prefix      = "arn:${local.partition}:elasticloadbalancing:${var.region}:${local.account_id}"
   role_prefix     = "arn:${local.partition}:iam::${local.account_id}:role/${local.ecs_role_prefix}"
   task_def_prefix = "arn:${local.partition}:ecs:${var.region}:${local.account_id}:task-definition/"
@@ -109,7 +109,7 @@ locals {
 # ---------------------------------------------------------------- deploy ----
 
 resource "aws_iam_role" "deploy" {
-  name                 = "orders-demo-deploy"
+  name                 = "shipyard-deploy"
   description          = "GitHub Actions environments staging/production: deploy ECS services"
   assume_role_policy   = data.aws_iam_policy_document.trust["deploy"].json
   max_session_duration = 3600
@@ -157,7 +157,7 @@ data "aws_iam_policy_document" "deploy" {
   statement {
     sid       = "EcsRunOneOffTasks"
     actions   = ["ecs:RunTask"]
-    resources = ["arn:${local.partition}:ecs:${var.region}:${local.account_id}:task-definition/orders-demo-*"]
+    resources = ["arn:${local.partition}:ecs:${var.region}:${local.account_id}:task-definition/shipyard-*"]
     condition {
       test     = "ArnEquals"
       variable = "ecs:cluster"
@@ -246,7 +246,7 @@ resource "aws_iam_role_policy" "deploy" {
 # --------------------------------------------------------------- release ----
 
 resource "aws_iam_role" "release" {
-  name                 = "orders-demo-release"
+  name                 = "shipyard-release"
   description          = "GitHub Actions environment release: push release images, read deploy preflight"
   assume_role_policy   = data.aws_iam_policy_document.trust["release"].json
   max_session_duration = 3600
@@ -300,7 +300,7 @@ resource "aws_iam_role_policy" "release" {
 # --------------------------------------------------------------- preview ----
 
 resource "aws_iam_role" "preview" {
-  name                 = "orders-demo-preview"
+  name                 = "shipyard-preview"
   description          = "GitHub Actions on pull_request (and env preview-reaper): orders-api-preview images, pr-* ECS services"
   assume_role_policy   = data.aws_iam_policy_document.trust["preview"].json
   max_session_duration = 3600
@@ -330,14 +330,14 @@ data "aws_iam_policy_document" "preview" {
   }
 
   # Everything below is reachable from any same-repo PR (it runs its own copy of preview.yml), so the
-  # policy itself keeps previews away from production: only orders-demo-pr-* task definitions,
+  # policy itself keeps previews away from production: only shipyard-pr-* task definitions,
   # services and tasks, and only the preview execution and task roles (nonprod secret, preview log
   # group, preview AppConfig). RegisterTaskDefinition is scoped by family so a PR cannot add a
   # revision to a prod family that the next deploy would copy.
   statement {
     sid       = "RegisterPrTaskDefinitions"
     actions   = ["ecs:RegisterTaskDefinition"]
-    resources = ["${local.task_def_prefix}orders-demo-pr-*"]
+    resources = ["${local.task_def_prefix}shipyard-pr-*"]
   }
 
   # No resource-level permissions for these (Service Authorization Reference).
@@ -357,7 +357,7 @@ data "aws_iam_policy_document" "preview" {
     sid     = "TagPrResourcesOnCreate"
     actions = ["ecs:TagResource"]
     resources = [
-      "${local.task_def_prefix}orders-demo-pr-*",
+      "${local.task_def_prefix}shipyard-pr-*",
       "${local.service_arns}/pr-*",
       "${local.task_arns}/*",
     ]
@@ -373,7 +373,7 @@ data "aws_iam_policy_document" "preview" {
     }
   }
 
-  # A pr-* service may only run a pr-* task definition (not, say, orders-demo-api-prod).
+  # A pr-* service may only run a pr-* task definition (not, say, shipyard-api-prod).
   statement {
     sid       = "PrServicesWrite"
     actions   = ["ecs:CreateService", "ecs:UpdateService"]
@@ -381,7 +381,7 @@ data "aws_iam_policy_document" "preview" {
     condition {
       test     = "ArnLike"
       variable = "ecs:task-definition"
-      values   = ["${local.task_def_prefix}orders-demo-pr-*"]
+      values   = ["${local.task_def_prefix}shipyard-pr-*"]
     }
   }
 
@@ -396,7 +396,7 @@ data "aws_iam_policy_document" "preview" {
   statement {
     sid       = "PrRunMigrations"
     actions   = ["ecs:RunTask"]
-    resources = ["${local.task_def_prefix}orders-demo-pr-*"]
+    resources = ["${local.task_def_prefix}shipyard-pr-*"]
     condition {
       test     = "ArnEquals"
       variable = "ecs:cluster"
@@ -423,7 +423,7 @@ data "aws_iam_policy_document" "preview" {
     resources = ["*"]
   }
 
-  # Only the preview roles (env layer): never orders-demo-ecs-execution, which can read the prod
+  # Only the preview roles (env layer): never shipyard-ecs-execution, which can read the prod
   # database and console secrets.
   statement {
     sid       = "PassPreviewTaskRoles"
@@ -452,7 +452,7 @@ data "aws_iam_policy_document" "preview" {
   statement {
     sid       = "CreatePrRules"
     actions   = ["elasticloadbalancing:CreateRule"]
-    resources = ["${local.elb_prefix}:listener/app/orders-demo/*"]
+    resources = ["${local.elb_prefix}:listener/app/shipyard/*"]
     condition {
       test     = "StringLike"
       variable = "aws:RequestTag/preview"
@@ -463,7 +463,7 @@ data "aws_iam_policy_document" "preview" {
   statement {
     sid       = "ManagePrRules"
     actions   = ["elasticloadbalancing:DeleteRule", "elasticloadbalancing:ModifyRule", "elasticloadbalancing:SetRulePriorities"]
-    resources = ["${local.elb_prefix}:listener-rule/app/orders-demo/*"]
+    resources = ["${local.elb_prefix}:listener-rule/app/shipyard/*"]
     condition {
       test     = "StringLike"
       variable = "aws:ResourceTag/preview"
@@ -476,7 +476,7 @@ data "aws_iam_policy_document" "preview" {
     actions = ["elasticloadbalancing:AddTags"]
     resources = [
       "${local.elb_prefix}:targetgroup/pr-*/*",
-      "${local.elb_prefix}:listener-rule/app/orders-demo/*",
+      "${local.elb_prefix}:listener-rule/app/shipyard/*",
     ]
     condition {
       test     = "StringLike"
@@ -513,7 +513,7 @@ resource "aws_iam_role_policy" "preview" {
 # ----------------------------------------------------- incident readonly ----
 
 resource "aws_iam_role" "incident_readonly" {
-  name                 = "orders-demo-incident-readonly"
+  name                 = "shipyard-incident-readonly"
   description          = "incident.yml on main: read logs, metrics, alarms, ECS, X-Ray"
   assume_role_policy   = data.aws_iam_policy_document.trust["readonly"].json
   max_session_duration = 3600

@@ -2,14 +2,12 @@
 
   <PropertyGroup>
     <RootNamespace>Orders.Console.Tests</RootNamespace>
-    <!-- Console code isn't in the coverage gate yet: its line coverage (about 74%) would pull the overall number below
-         the overallLines floor in coverage-thresholds.json. Delete this line to measure it once its tests catch up. -->
-    <TestingPlatformCommandLineArguments>$(TestingPlatformCommandLineArguments) --coverlet-exclude [Orders.Console]*</TestingPlatformCommandLineArguments>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="NSubstitute" />
   </ItemGroup>
 
   <ItemGroup>

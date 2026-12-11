@@ -1,4 +1,4 @@
-# orders-demo
+# shipyard
 
 A small orders API in .NET 11 (minimal APIs, EF Core, PostgreSQL), used to demo an agent-first delivery workflow: AI agents pick up issues, open PRs and ship through automated checks.
 

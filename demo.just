@@ -3,7 +3,7 @@
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-repo := "billigmeier-labs/orders-demo"
+repo := "billigmeier-labs/shipyard"
 search_v2 := "src/Orders.Api/Features/Search/SearchV2.cs"
 
 # Everything below, in order. bad-deploy goes last: it rebuilds demo/canned-bug from main, so main must already be reset.
@@ -14,9 +14,9 @@ reset: flags-off tour incident guardrails bad-deploy cleanup
 flags-off:
     #!/usr/bin/env bash
     set -euo pipefail
-    app=$(aws appconfig list-applications --query "Items[?Name=='orders-demo'].Id" --output text)
+    app=$(aws appconfig list-applications --query "Items[?Name=='shipyard'].Id" --output text)
     prof=$(aws appconfig list-configuration-profiles --application-id "$app" --query "Items[?Name=='feature-flags'].Id" --output text)
-    strategy=$(aws appconfig list-deployment-strategies --query "Items[?Name=='orders-demo-instant'].Id" --output text)
+    strategy=$(aws appconfig list-deployment-strategies --query "Items[?Name=='shipyard-instant'].Id" --output text)
     tmp=$(mktemp)
     cat >"$tmp" <<'JSON'
     {"version":"1","flags":{"searchV2":{"name":"searchV2"},"faultSlowSearch":{"name":"faultSlowSearch","attributes":{"percent":{"constraints":{"type":"number","minimum":0,"maximum":100}}}},"faultFailOrders":{"name":"faultFailOrders","attributes":{"percent":{"constraints":{"type":"number","minimum":0,"maximum":100}}}}},"values":{"searchV2":{"enabled":false},"faultSlowSearch":{"enabled":false,"percent":20},"faultFailOrders":{"enabled":false,"percent":20}}}
@@ -130,10 +130,10 @@ cleanup:
 flag name state env="prod":
     #!/usr/bin/env bash
     set -euo pipefail
-    app=$(aws appconfig list-applications --query "Items[?Name=='orders-demo'].Id" --output text)
+    app=$(aws appconfig list-applications --query "Items[?Name=='shipyard'].Id" --output text)
     prof=$(aws appconfig list-configuration-profiles --application-id "$app" --query "Items[?Name=='feature-flags'].Id" --output text)
     envid=$(aws appconfig list-environments --application-id "$app" --query "Items[?Name=='{{ env }}'].Id" --output text)
-    strategy=$(aws appconfig list-deployment-strategies --query "Items[?Name=='orders-demo-instant'].Id" --output text)
+    strategy=$(aws appconfig list-deployment-strategies --query "Items[?Name=='shipyard-instant'].Id" --output text)
     latest=$(aws appconfig list-hosted-configuration-versions --application-id "$app" --configuration-profile-id "$prof" --query 'max_by(Items,&VersionNumber).VersionNumber' --output text)
     cur=$(mktemp); new=$(mktemp)
     aws appconfig get-hosted-configuration-version --application-id "$app" --configuration-profile-id "$prof" --version-number "$latest" "$cur" >/dev/null

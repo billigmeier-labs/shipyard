@@ -1,7 +1,7 @@
 name: Release
 
 # release-please keeps a release PR open from the Conventional Commits on main (version bump +
-# CHANGELOG.md); merging it tags vX.Y.Z and creates the GitHub release. It uses the orders-automation app token,
+# CHANGELOG.md); merging it tags vX.Y.Z and creates the GitHub release. It uses the shipyard-automation app token,
 # not GITHUB_TOKEN, so its PR triggers CI (and can go through the merge queue).
 on:
   push:

@@ -6,7 +6,7 @@
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-repo := "billigmeier-labs/orders-demo"
+repo := "billigmeier-labs/shipyard"
 
 # Body for PUT /environments/production that keeps everything except the reviewers
 _env_body := '''

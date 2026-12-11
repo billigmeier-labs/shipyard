@@ -27,7 +27,7 @@ jobs:
     name: Prepare
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    # Read-only preflight with orders-demo-release (SSM, ECR, ECS describe); the deploy role is only
+    # Read-only preflight with shipyard-release (SSM, ECR, ECS describe); the deploy role is only
     # for the staging and production environments.
     environment: release
     permissions:
@@ -70,20 +70,20 @@ jobs:
 
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
-          role-to-assume: arn:aws:iam::983889169993:role/orders-demo-release
+          role-to-assume: arn:aws:iam::983889169993:role/shipyard-release
           aws-region: us-east-1
 
       - name: Is the environment up?
         id: env
         run: |
-          if out=$(aws ssm get-parameter --name /orders-demo/cluster --query Parameter.Value --output text 2>&1); then
+          if out=$(aws ssm get-parameter --name /shipyard/cluster --query Parameter.Value --output text 2>&1); then
             echo "up=true" >>"$GITHUB_OUTPUT"; echo "Cluster: $out"
           elif grep -q ParameterNotFound <<<"$out"; then
             echo "up=false" >>"$GITHUB_OUTPUT"
             echo "environment is down, nothing to deploy"
             { echo "### Environment is down"; echo "environment is down, nothing to deploy"; } >>"$GITHUB_STEP_SUMMARY"
           else
-            echo "::error::Could not read /orders-demo/cluster: $out"; exit 1
+            echo "::error::Could not read /shipyard/cluster: $out"; exit 1
           fi
 
       - name: Wait for the release images
@@ -96,7 +96,7 @@ jobs:
           # Redeploy the console only when its code changed since the running version: a restart mid-scenario
           # would lose the presenter's run (and most merges during a demo are the demo's own PRs).
           if [ -f src/Orders.Console/Dockerfile ]; then
-            running=$(aws ecs describe-services --cluster orders-demo --services console \
+            running=$(aws ecs describe-services --cluster shipyard --services console \
               --query 'services[0].taskDefinition' --output text 2>/dev/null | xargs -r aws ecs describe-task-definition \
               --query 'taskDefinition.containerDefinitions[0].image' --output text --task-definition 2>/dev/null | sed -n 's/.*://p')
             if [[ "$running" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$running^{commit}" 2>/dev/null &&
@@ -132,7 +132,7 @@ jobs:
           SHA: ${{ steps.sha.outputs.sha }}
         run: |
           for svc in api-staging api-prod; do
-            running=$(aws ecs describe-services --cluster orders-demo --services "$svc" \
+            running=$(aws ecs describe-services --cluster shipyard --services "$svc" \
               --query 'services[0].taskDefinition' --output text 2>/dev/null | xargs -r aws ecs describe-task-definition \
               --query 'taskDefinition.containerDefinitions[0].image' --output text --task-definition 2>/dev/null | sed -n 's/.*://p')
             if [[ "$running" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$running^{commit}" 2>/dev/null &&
@@ -158,7 +158,7 @@ jobs:
       service: api-staging
       repository: orders-api
       sha: ${{ needs.prepare.outputs.sha }}
-      migrate-family: ${{ needs.prepare.outputs.migrate_staging != 'false' && 'orders-demo-migrate-staging' || '' }}
+      migrate-family: ${{ needs.prepare.outputs.migrate_staging != 'false' && 'shipyard-migrate-staging' || '' }}
       url: https://staging.demo.joshb.app
 
   prod:
@@ -174,7 +174,7 @@ jobs:
       service: api-prod
       repository: orders-api
       sha: ${{ needs.prepare.outputs.sha }}
-      migrate-family: ${{ needs.prepare.outputs.migrate_prod != 'false' && 'orders-demo-migrate-prod' || '' }}
+      migrate-family: ${{ needs.prepare.outputs.migrate_prod != 'false' && 'shipyard-migrate-prod' || '' }}
       url: https://demo.joshb.app
 
   console:

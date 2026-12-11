@@ -31,7 +31,7 @@ resource "aws_vpc_security_group_egress_rule" "alb_to_previews" {
 
 # Code from main: prod, staging and console services, their migrations and the load generator.
 # (The description still says previews: changing it would replace the group. Previews moved to
-# orders-demo-previews below.)
+# shipyard-previews below.)
 resource "aws_security_group" "tasks" {
   name        = "${local.name}-tasks"
   description = "ECS tasks (services, previews, migrate, loadgen)"
@@ -53,7 +53,7 @@ resource "aws_vpc_security_group_egress_rule" "tasks_all" {
   cidr_ipv4         = "0.0.0.0/0"
 }
 
-# Production database: only tasks in the main-code group (orders-demo-tasks). The resource keeps its
+# Production database: only tasks in the main-code group (shipyard-tasks). The resource keeps its
 # old name and description (changing the description would replace the group).
 resource "aws_security_group" "db" {
   name        = "${local.name}-db"

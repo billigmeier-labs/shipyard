@@ -14,7 +14,7 @@ public sealed class ConsoleOptions
     public string? DataProtectionKeysPath { get; init; }
 
     public string? GitHubToken { get; init; }
-    public string GitHubRepository { get; init; } = "billigmeier-labs/orders-demo";
+    public string GitHubRepository { get; init; } = "billigmeier-labs/shipyard";
     public string GitHubApiUrl { get; init; } = "https://api.github.com";
     public string AgentLogin { get; init; } = "claude[bot]";
     public IReadOnlyList<string> Workflows { get; init; } = ["ci.yml", "ai-review.yml", "deploy.yml"];
@@ -30,16 +30,16 @@ public sealed class ConsoleOptions
     public string AlarmPrefix { get; init; } = "orders-";
     public string ProdLogGroup { get; init; } = "/ecs/orders-api/prod";
     public string ErrorLogFilter { get; init; } = "?ERROR ?Error ?Exception";
-    public string CostProjectTag { get; init; } = "orders-demo";
-    public string DemoRunParameter { get; init; } = "/orders-demo/demo-run";
-    public string MetricsBucketParameter { get; init; } = "/orders-demo/metrics-bucket";
+    public string CostProjectTag { get; init; } = "shipyard";
+    public string DemoRunParameter { get; init; } = "/shipyard/demo-run";
+    public string MetricsBucketParameter { get; init; } = "/shipyard/metrics-bucket";
     public string? MetricsBucket { get; init; }
     public double MutationScoreTarget { get; init; } = 60;
 
-    public string AppConfigApplication { get; init; } = "orders-demo";
+    public string AppConfigApplication { get; init; } = "shipyard";
     public string AppConfigEnvironment { get; init; } = "prod";
     public string AppConfigProfile { get; init; } = "feature-flags";
-    public string AppConfigDeploymentStrategy { get; init; } = "orders-demo-instant";
+    public string AppConfigDeploymentStrategy { get; init; } = "shipyard-instant";
 
     public string LoadgenTaskDefinition { get; init; } = "loadgen";
     public string LoadgenContainer { get; init; } = "loadgen";

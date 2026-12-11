@@ -13,7 +13,7 @@ public sealed class LoadGeneratorTests
         var request = generator.RunTaskRequestFor("steady", 10);
 
         Assert.Equal(
-            new[] { ("project", "orders-demo"), ("component", "loadgen") },
+            new[] { ("project", "shipyard"), ("component", "loadgen") },
             request.Tags.Select(t => (t.Key, t.Value)));
         Assert.Equal(AwsLoadGenerator.StartedBy, request.StartedBy);
         Assert.Equal(LaunchType.FARGATE, request.LaunchType);

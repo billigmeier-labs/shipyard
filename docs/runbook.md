@@ -5,16 +5,18 @@ For whoever presents or maintains the demo. Commands are in [infra/README.md](..
 
 ## Before a demo
 
-1. **Anthropic credit.** The Claude Code action (agents, triage, AI review) bills the `ANTHROPIC_API_KEY`
-   organization's *purchased* credit. A promotional credit there covers the API and Agent SDK but not Claude Code,
-   so CI fails with "Credit balance is too low" even while the promo shows a balance. Top up before a demo.
-2. **Credentials** (1Password vault `Service - Agent Orders Demo`; `just env up` and `just env secrets` read it with
+1. **Claude usage.** The Claude Code action (agents, triage, AI review, incidents) runs on Josh's Claude
+   subscription (`CLAUDE_CODE_OAUTH_TOKEN`, from `claude setup-token`; repo and Dependabot secret, copy in 1Password
+   `claude-code-token`), so a demo draws on his plan's usage limits: up to 3 agents at once share them. The token lasts
+   a year; renew it with `just shipyard-claude-token` in the home repo. (Keyless sign-in through the Billigmeier
+   organization's `shipyard` workspace is set up in infra `terraform/anthropic`, but Claude Code there needs
+   purchased API credit.)
+2. **Credentials** (1Password vault `Service - Agent Shipyard`; `just env up` and `just env secrets` read it with
    the token in `~/.op-agent-token`, see [infra/README.md](../infra/README.md)):
-   - `anthropic-orders-demo`: the repo secret `ANTHROPIC_API_KEY` (also a Dependabot secret).
-   - `orders-automation-app`: the `orders-automation` GitHub App (App ID 5681201), as repo and Dependabot
+   - `shipyard-automation-app`: the `shipyard-automation` GitHub App (App ID 5681201), as repo and Dependabot
      secrets `AUTOMATION_APP_ID` / `AUTOMATION_APP_KEY`. The PEM is stored on one line; rebuild the newlines when
      piping it into `gh secret set`.
-   - `orders-demo-automation`: the fine-grained PAT (expires 2027-11-09), used only for the AWS alarm →
+   - `shipyard-automation`: the fine-grained PAT (expires 2027-11-09), used only for the AWS alarm →
      `repository_dispatch` and by the console. `just env up` writes it into AWS.
    - `google-console-oauth`: the console's Google sign-in client.
 3. **`gh`** signed in as a repo admin, with the `project` scope for the Projects board
@@ -38,7 +40,7 @@ For whoever presents or maintains the demo. Commands are in [infra/README.md](..
   resources for a few hours; the leftover check reports that count but doesn't fail on it.
 - Cost per run: Cost Explorer, grouped by the `demo-run` cost allocation tag.
 - Each run sends a lot of GitHub notification email (CI, AI review, triage, previews); it's all addressed to
-  `orders-demo@noreply.github.com`, so one mail filter can skip the inbox for it.
+  `shipyard@noreply.github.com`, so one mail filter can skip the inbox for it.
 
 ## Known limits
 

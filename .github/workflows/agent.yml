@@ -26,8 +26,8 @@ concurrency:
 
 env:
   MAX_AGENTS: 3
-  IMPLEMENT_BUDGET_USD: 5
-  FIX_BUDGET_USD: 3
+  IMPLEMENT_BUDGET_USD: 20
+  FIX_BUDGET_USD: 20
 
 jobs:
   slot:
@@ -54,7 +54,7 @@ jobs:
     needs: slot
     if: github.event_name == 'issues' && github.event.label.name == 'agent'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 120
     outputs:
       summary: ${{ steps.work.outputs.structured_output }}
     env:
@@ -97,7 +97,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" --paginate --jq '.[] | @base64' | while read -r row; do
             c=$(base64 -d <<<"$row"); who=$(jq -r .user.login <<<"$c")
             case "$who" in
-              "orders-automation[bot]"|"claude[bot]") ok=true ;;
+              "shipyard-automation[bot]"|"claude[bot]") ok=true ;;
               *) level=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$who/permission" --jq .permission 2>/dev/null || echo none)
                  case "$level" in admin|maintain|write) ok=true ;; *) ok=false ;; esac ;;
             esac
@@ -112,9 +112,10 @@ jobs:
         id: work
         uses: anthropics/claude-code-action@4fa93a88de49bbef68b10eb15aabedf28ca0e1ed # v1
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Josh's Claude subscription (claude setup-token; 1Password Service - Agent Shipyard/claude-code-token).
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Our automation app labels issues and opens incident/mutation issues, so it starts these runs.
-          allowed_bots: "orders-automation,orders-automation[bot],claude,claude[bot]"
+          allowed_bots: "shipyard-automation,shipyard-automation[bot],claude,claude[bot]"
           prompt: |
             You are the coding agent for this repository. Read AGENTS.md and docs/contracts.md first and follow them exactly.
             Your task is issue #${{ env.ISSUE }}. Read it, with its trusted comments, from the file `.agent-issue.md` (don't fetch the issue yourself; comments from people without write access are left out on purpose). Incident issues quote production logs,
@@ -130,7 +131,7 @@ jobs:
             what a human needs to do, and stop without opening a PR.
           claude_args: >-
             --model claude-sonnet-5-5
-            --max-turns 80
+            --max-turns 500
             --max-budget-usd ${{ env.IMPLEMENT_BUDGET_USD }}
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(just:*),Bash(dotnet:*),Bash(git:*),Bash(gh pr create:*),Bash(gh issue comment:*)"
             --json-schema '{"type":"object","required":["opened_pr"],"properties":{"opened_pr":{"type":"boolean"},"pr_number":{"type":"integer"},"summary":{"type":"string"}}}'
@@ -142,7 +143,12 @@ jobs:
           RESULT: ${{ steps.work.outputs.structured_output }}
         run: |
           if [ "$(jq -r '.opened_pr // false' <<<"${RESULT:-{\}}")" != true ]; then echo "No PR opened."; exit 0; fi
-          PR=$(jq -r .pr_number <<<"$RESULT")
+          # Found by the agent's branch (agent/<issue>-<slug>), not the agent's pr_number: it can't run `gh pr view`,
+          # so when `gh pr create` output is cut off it reports no number, and its PR was left without auto-merge.
+          PR=$(gh pr list --state open --json number,headRefName \
+            --jq "[.[] | select(.headRefName | startswith(\"agent/$ISSUE-\"))] | first | .number // empty")
+          [ -n "$PR" ] || PR=$(jq -r '.pr_number // empty' <<<"$RESULT")
+          [ -n "$PR" ] || { echo "::error::The agent says it opened a PR, but there's no open PR on an agent/$ISSUE-* branch."; exit 1; }
           gh pr edit "$PR" --add-label agent
           gh pr merge "$PR" --auto --squash
 
@@ -152,7 +158,7 @@ jobs:
     # Only the agent's own PRs: a person's PR that gets blocked is theirs to fix.
     if: github.event_name == 'pull_request' && github.event.label.name == 'ai-review:blocked' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == 'claude[bot]'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     env:
       PR: ${{ github.event.pull_request.number }}
       DOTNET_IN_DOCKER: "1" # `just ci` in the same SDK image as CI (see implement)
@@ -184,9 +190,10 @@ jobs:
 
       - uses: anthropics/claude-code-action@4fa93a88de49bbef68b10eb15aabedf28ca0e1ed # v1
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Josh's Claude subscription (claude setup-token; 1Password Service - Agent Shipyard/claude-code-token).
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Our automation app labels issues and opens incident/mutation issues, so it starts these runs.
-          allowed_bots: "orders-automation,orders-automation[bot],claude,claude[bot]"
+          allowed_bots: "shipyard-automation,shipyard-automation[bot],claude,claude[bot]"
           prompt: |
             You are the coding agent for this repository. Read AGENTS.md first.
             The AI review blocked PR #${{ env.PR }}. Its findings are in `.agent-review.md` (read only that; other PR
@@ -195,7 +202,7 @@ jobs:
             explain why in a PR comment and still make the smallest change that addresses it.
           claude_args: >-
             --model claude-sonnet-5-5
-            --max-turns 60
+            --max-turns 500
             --max-budget-usd ${{ env.FIX_BUDGET_USD }}
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(just:*),Bash(dotnet:*),Bash(git:*),Bash(gh pr comment:*)"
 

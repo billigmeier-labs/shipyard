@@ -23,7 +23,7 @@ jobs:
     name: Release images
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
-    # orders-demo-release trusts the release environment and pins this file (job_workflow_ref,
+    # shipyard-release trusts the release environment and pins this file (job_workflow_ref,
     # infra/terraform/base/iam_github.tf); the environment allows main only for this workflow's runs.
     environment: release
     permissions:
@@ -55,7 +55,7 @@ jobs:
 
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
-          role-to-assume: arn:aws:iam::983889169993:role/orders-demo-release
+          role-to-assume: arn:aws:iam::983889169993:role/shipyard-release
           aws-region: us-east-1
 
       - id: ecr

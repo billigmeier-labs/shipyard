@@ -4,7 +4,7 @@
 # value from 1Password, so it never lands in Terraform state. Per demo run: no recovery window, so
 # `down` deletes it at once and the next `up` can create the same name again.
 resource "aws_secretsmanager_secret" "console" {
-  name                    = "orders-demo/console"
+  name                    = "shipyard/console"
   description             = "Demo console secrets (JSON); value set by `just env secrets`"
   recovery_window_in_days = 0
 }

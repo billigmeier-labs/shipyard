@@ -60,7 +60,7 @@ public static class ArchitectureContent
         ]),
         new("AWS", "our account, us-east-1, defined in Terraform", "1.6 1 640px",
         [
-            new("ECS cluster: orders-demo", "Runs every container. A service keeps tasks running; a task is one running copy of a container.",
+            new("ECS cluster: shipyard", "Runs every container. A service keeps tasks running; a task is one running copy of a container.",
             [
                 new("service api-prod", "2 tasks of the API, each with an OpenTelemetry collector sidecar"),
                 new("service api-staging", "1 task of the API, with its collector sidecar"),
@@ -96,8 +96,8 @@ public static class ArchitectureContent
             ], "appconfig"),
             new("CloudWatch and X-Ray", "Where logs, metrics, traces and alarms live.",
             [
-                new("Log groups", "/ecs/orders-demo/<service>; the API logs one Serilog JSON line per request with its journey, flag values, version and trace id"),
-                new("Metrics", "Load balancer requests, 5xx and latency per environment; the API's OpenTelemetry metrics per endpoint (namespace OrdersDemo)"),
+                new("Log groups", "/ecs/shipyard/<service>; the API logs one Serilog JSON line per request with its journey, flag values, version and trace id"),
+                new("Metrics", "Load balancer requests, 5xx and latency per environment; the API's OpenTelemetry metrics per endpoint (namespace Shipyard)"),
                 new("Alarms", "5xx count and p95 latency per service; also trigger rollback"),
                 new("X-Ray", "Traces from request to database"),
             ], "cloudwatch"),
@@ -107,9 +107,9 @@ public static class ArchitectureContent
             ], "eventbridge"),
             new("IAM roles", "Who may do what. GitHub Actions signs in with OIDC, so there are no AWS keys anywhere. The only repository secrets are the Claude API key and the automation app's ID and key; the console's tokens live in Secrets Manager.",
             [
-                new("orders-demo-deploy", "deploy.yml on main: staging and prod"),
-                new("orders-demo-preview", "PR preview workflows; preview resources only"),
-                new("orders-demo-incident-readonly", "Reads logs and metrics, nothing else"),
+                new("shipyard-deploy", "deploy.yml on main: staging and prod"),
+                new("shipyard-preview", "PR preview workflows; preview resources only"),
+                new("shipyard-incident-readonly", "Reads logs and metrics, nothing else"),
             ], "iam"),
             new("Route 53 and ACM", "DNS names and the HTTPS certificate.",
             [
@@ -122,12 +122,12 @@ public static class ArchitectureContent
             ], "terraform"),
             new("Cost Explorer", "What the demo costs, by tag, shown on the console.",
             [
-                new("project tag", "Every demo resource carries project=orders-demo"),
+                new("project tag", "Every demo resource carries project=shipyard"),
                 new("demo-run tag", "And demo-run=<N>, so the scoreboard can show what one run cost"),
             ], "cost-explorer"),
             new("Scoreboard snapshots", "A copy of the scoreboard per demo run, kept across teardowns.",
             [
-                new("SSM /orders-demo/demo-run", "The current run number"),
+                new("SSM /shipyard/demo-run", "The current run number"),
                 new("S3 metrics bucket › runs/<N>.json", "Written when the scoreboard is shown; read for Past runs"),
             ], "scoreboard"),
         ]),

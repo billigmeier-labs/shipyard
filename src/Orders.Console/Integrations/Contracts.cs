@@ -71,7 +71,7 @@ public interface ICostService
     Task<decimal> GetRunCostAsync(string run, CancellationToken ct);
 }
 
-/// <summary>The current demo run (SSM /orders-demo/demo-run) and the scoreboard snapshots kept per run (S3 runs/&lt;N&gt;.json).</summary>
+/// <summary>The current demo run (SSM /shipyard/demo-run) and the scoreboard snapshots kept per run (S3 runs/&lt;N&gt;.json).</summary>
 public interface IDemoRuns
 {
     Task<string?> GetCurrentRunAsync(CancellationToken ct);

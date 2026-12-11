@@ -43,5 +43,5 @@ public class MoneyAttributeTests
     public void ErrorMessage_NamesTheFieldAndTheRules() =>
         Assert.Equal(
             "The Price field must be greater than 0, at most 1000000, with at most 2 decimal places.",
-            Money.FormatErrorMessage("Price"));
+            new MoneyAttribute().FormatErrorMessage("Price"));
 }

@@ -6,7 +6,7 @@ variable "region" {
 variable "github_repo" {
   description = "owner/name of the GitHub repository whose workflows may assume the roles."
   type        = string
-  default     = "billigmeier-labs/orders-demo"
+  default     = "billigmeier-labs/shipyard"
 }
 
 variable "zone_id" {
@@ -24,5 +24,5 @@ variable "domain" {
 variable "github_repo_immutable" {
   description = "The repo in GitHub's immutable OIDC subject form (owner@id/repo@id); see repos/<repo>/actions/oidc/customization/sub"
   type        = string
-  default     = "billigmeier-labs@354132701/orders-demo@1450435209"
+  default     = "billigmeier-labs@354132701/shipyard@1450435209"
 }

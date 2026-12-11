@@ -26,7 +26,7 @@ public sealed class DeployCommitTests
     [Fact]
     public void Deploy_short_commit_is_seven_characters()
     {
-        var d = new DeployRecord("prod", "orders-demo-api-prod:31", "completed", DateTimeOffset.UnixEpoch, null, "3f2c9a1b4d5e6f708192a3b4c5d6e7f809112233");
+        var d = new DeployRecord("prod", "shipyard-api-prod:31", "completed", DateTimeOffset.UnixEpoch, null, "3f2c9a1b4d5e6f708192a3b4c5d6e7f809112233");
         Assert.Equal("3f2c9a1", d.ShortCommit);
         Assert.Null((d with { Commit = null }).ShortCommit);
     }

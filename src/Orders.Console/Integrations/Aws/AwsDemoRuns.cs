@@ -7,8 +7,8 @@ using Amazon.SimpleSystemsManagement.Model;
 namespace Orders.Console.Integrations.Aws;
 
 /// <summary>
-/// The demo run number from SSM (<c>/orders-demo/demo-run</c>) and the scoreboard snapshot kept per run in the
-/// metrics bucket (named in SSM <c>/orders-demo/metrics-bucket</c>), key <c>runs/&lt;N&gt;.json</c>. The bucket
+/// The demo run number from SSM (<c>/shipyard/demo-run</c>) and the scoreboard snapshot kept per run in the
+/// metrics bucket (named in SSM <c>/shipyard/metrics-bucket</c>), key <c>runs/&lt;N&gt;.json</c>. The bucket
 /// outlives <c>just env down</c>, so runs can be compared afterwards.
 /// </summary>
 public sealed class AwsDemoRuns(IAmazonSimpleSystemsManagement ssm, IAmazonS3 s3, ConsoleOptions options, TimeProvider time) : IDemoRuns

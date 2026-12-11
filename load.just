@@ -30,18 +30,18 @@ start scenario="normal" *args:
     [ -n "$minutes" ] || { [ "$scenario" = soak ] && minutes=30 || minutes=5; }
     [[ "$minutes" =~ ^[0-9]+$ ]] && [ "$minutes" -ge 1 ] && [ "$minutes" -le 240 ] || { echo "--minutes must be 1-240"; exit 1; }
 
-    params=$(aws ssm get-parameters --names /orders-demo/cluster /orders-demo/loadgen/family /orders-demo/subnets \
-      /orders-demo/task-security-group /orders-demo/demo-run --query 'Parameters[].[Name,Value]' --output json)
-    get() { jq -r --arg n "/orders-demo/$1" '.[] | select(.[0] == $n) | .[1]' <<<"$params"; }
+    params=$(aws ssm get-parameters --names /shipyard/cluster /shipyard/loadgen/family /shipyard/subnets \
+      /shipyard/task-security-group /shipyard/demo-run --query 'Parameters[].[Name,Value]' --output json)
+    get() { jq -r --arg n "/shipyard/$1" '.[] | select(.[0] == $n) | .[1]' <<<"$params"; }
     cluster=$(get cluster)
-    [ -n "$cluster" ] || { echo "The environment is down (no /orders-demo/cluster); run just env up first."; exit 1; }
+    [ -n "$cluster" ] || { echo "The environment is down (no /shipyard/cluster); run just env up first."; exit 1; }
 
     just --justfile {{ source_file() }} stop >/dev/null
     overrides=$(jq -cn --arg s "$scenario" --arg m "$minutes" \
       '{containerOverrides: [{name: "loadgen", environment: [{name: "SCENARIO", value: $s}, {name: "DURATION_MINUTES", value: $m}]}]}')
     run=$(aws ecs run-task --cluster "$cluster" --task-definition "$(get loadgen/family)" --launch-type FARGATE --count 1 \
       --started-by orders-console \
-      --tags key=project,value=orders-demo key=component,value=loadgen key=demo-run,value="$(get demo-run)" \
+      --tags key=project,value=shipyard key=component,value=loadgen key=demo-run,value="$(get demo-run)" \
       --network-configuration "awsvpcConfiguration={subnets=[$(get subnets)],securityGroups=[$(get task-security-group)],assignPublicIp=ENABLED}" \
       --overrides "$overrides")
     task=$(jq -r '.tasks[0].taskArn // empty' <<<"$run")
@@ -53,7 +53,7 @@ stop:
     #!/usr/bin/env bash
     set -euo pipefail
     export AWS_REGION={{ region }} AWS_DEFAULT_REGION={{ region }}
-    cluster=$(aws ssm get-parameter --name /orders-demo/cluster --query Parameter.Value --output text 2>/dev/null) || { echo "The environment is down."; exit 0; }
+    cluster=$(aws ssm get-parameter --name /shipyard/cluster --query Parameter.Value --output text 2>/dev/null) || { echo "The environment is down."; exit 0; }
     tasks=$(aws ecs list-tasks --cluster "$cluster" --started-by orders-console --desired-status RUNNING --query 'taskArns[]' --output text)
     [ -n "$tasks" ] || { echo "No load running."; exit 0; }
     for t in $tasks; do
@@ -66,7 +66,7 @@ status:
     #!/usr/bin/env bash
     set -euo pipefail
     export AWS_REGION={{ region }} AWS_DEFAULT_REGION={{ region }}
-    cluster=$(aws ssm get-parameter --name /orders-demo/cluster --query Parameter.Value --output text 2>/dev/null) || { echo "The environment is down."; exit 0; }
+    cluster=$(aws ssm get-parameter --name /shipyard/cluster --query Parameter.Value --output text 2>/dev/null) || { echo "The environment is down."; exit 0; }
     tasks=$(aws ecs list-tasks --cluster "$cluster" --started-by orders-console --desired-status RUNNING --query 'taskArns[]' --output text)
     [ -n "$tasks" ] || { echo "No load running."; exit 0; }
     # shellcheck disable=SC2086 # task ARNs, split on purpose

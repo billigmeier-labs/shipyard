@@ -1,5 +1,5 @@
 # Deploy-time facts for GitHub workflows (deploy + preview roles read
-# /orders-demo/*), so workflows never hard-code IDs that change per `up`.
+# /shipyard/*), so workflows never hard-code IDs that change per `up`.
 locals {
   ssm = merge(
     {

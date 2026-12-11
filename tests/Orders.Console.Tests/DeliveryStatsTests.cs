@@ -11,7 +11,7 @@ namespace Orders.Console.Tests;
 /// <summary>Scoreboard numbers from GitHub API responses recorded in the shape GitHub returns them.</summary>
 public sealed class DeliveryStatsTests
 {
-    private const string Repo = "/repos/billigmeier-labs/orders-demo";
+    private const string Repo = "/repos/billigmeier-labs/shipyard";
     private static readonly DateTimeOffset Now = new(2026, 11, 9, 15, 0, 0, TimeSpan.Zero);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -29,7 +29,7 @@ public sealed class DeliveryStatsTests
     private static string Run(long id, string conclusion, string startedAt) => $$"""
         {
           "id": {{id}}, "status": "completed", "conclusion": "{{conclusion}}", "display_title": "Deploy {{id}}",
-          "head_branch": "main", "html_url": "https://github.com/billigmeier-labs/orders-demo/actions/runs/{{id}}",
+          "head_branch": "main", "html_url": "https://github.com/billigmeier-labs/shipyard/actions/runs/{{id}}",
           "created_at": "{{startedAt}}", "run_started_at": "{{startedAt}}", "updated_at": "{{startedAt}}"
         }
         """;
@@ -43,7 +43,7 @@ public sealed class DeliveryStatsTests
     private static string ShaRun(long id, string conclusion, string startedAt, string updatedAt, string title, string sha, string ev = "push", string status = "completed") => $$"""
         {
           "id": {{id}}, "status": "{{status}}", "conclusion": {{(status == "completed" ? $"\"{conclusion}\"" : "null")}}, "display_title": "{{title}}",
-          "head_branch": "main", "head_sha": "{{sha}}", "event": "{{ev}}", "html_url": "https://github.com/billigmeier-labs/orders-demo/actions/runs/{{id}}",
+          "head_branch": "main", "head_sha": "{{sha}}", "event": "{{ev}}", "html_url": "https://github.com/billigmeier-labs/shipyard/actions/runs/{{id}}",
           "created_at": "{{startedAt}}", "run_started_at": "{{startedAt}}", "updated_at": "{{updatedAt}}"
         }
         """;

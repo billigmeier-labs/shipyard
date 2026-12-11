@@ -2,8 +2,8 @@
 # block destroying environments and profiles the services polled recently, so `just env down` deletes the
 # whole application with --deletion-protection-check BYPASS before `terraform destroy`.
 resource "aws_appconfig_application" "orders" {
-  name        = "orders-demo"
-  description = "Feature flags for the orders demo"
+  name        = "shipyard"
+  description = "Feature flags for the Shipyard"
 }
 
 resource "aws_appconfig_environment" "this" {
@@ -76,7 +76,7 @@ resource "aws_appconfig_deployment" "initial" {
 # allows one deployment per environment at a time (bake time included). The
 # predefined AllAtOnce bakes for 10 minutes; this one finishes immediately.
 resource "aws_appconfig_deployment_strategy" "instant" {
-  name                           = "orders-demo-instant"
+  name                           = "shipyard-instant"
   description                    = "100% immediately, no bake"
   deployment_duration_in_minutes = 0
   final_bake_time_in_minutes     = 0

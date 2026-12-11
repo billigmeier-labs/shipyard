@@ -79,7 +79,7 @@ public sealed class ScoreboardService(IGitHubService github, ICostService cost, 
                 "Share of deliberate bugs the tests caught, last nightly run", $"At least {options.MutationScoreTarget.ToString("0.#", CultureInfo.InvariantCulture)}%",
                 stats.MutationScore is { } score ? score >= options.MutationScoreTarget : null),
             new("run-cost", "Cost of this demo run", runCost is { } rc ? Money(rc) : "unavailable", run is null ? "Demo run unknown" : $"Resources tagged demo-run={run}; Cost Explorer is about a day behind"),
-            new("cost", "Cost, month to date", spend is null ? "unavailable" : Money(spend.MonthToDate), spend is null ? "" : $"{Money(spend.Today)} today, project=orders-demo"),
+            new("cost", "Cost, month to date", spend is null ? "unavailable" : Money(spend.MonthToDate), spend is null ? "" : $"{Money(spend.Today)} today, project=shipyard"),
         };
 
         var jobs = stats.CiJobDurations

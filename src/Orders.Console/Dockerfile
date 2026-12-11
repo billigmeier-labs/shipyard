@@ -16,6 +16,11 @@ COPY src/Orders.Console/ src/Orders.Console/
 RUN dotnet publish src/Orders.Console -c Release -a "$TARGETARCH" --no-restore --no-self-contained -o /app
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
+# CVE-2026-136270 (glibc): Ubuntu has the fix but the Microsoft base image doesn't yet. Drop this RUN once
+# `just image-scan` passes without it.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade libc6 libc-bin libc-gconv-modules-extra \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app ./
 # The aspnet image ships a non-root "app" user (uid 1654).

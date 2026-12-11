@@ -1,8 +1,8 @@
 name: Preview down
 
 # Removes the preview of one PR: ECS service pr-<N>, its listener rule and target group, every revision
-# of task definition orders-demo-pr-<N>, and database pr_<N> on the non-prod instance (a one-off
-# orders-demo-pr-dropdb task: postgres client, preview execution role and security group).
+# of task definition shipyard-pr-<N>, and database pr_<N> on the non-prod instance (a one-off
+# shipyard-pr-dropdb task: postgres client, preview execution role and security group).
 # Called by preview.yml on close and by the reaper.
 on:
   workflow_call:
@@ -20,7 +20,7 @@ permissions: {}
 
 env:
   AWS_REGION: us-east-1
-  CLUSTER: orders-demo
+  CLUSTER: shipyard
 
 jobs:
   down:
@@ -38,13 +38,13 @@ jobs:
     steps:
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
-          role-to-assume: arn:aws:iam::983889169993:role/orders-demo-preview
+          role-to-assume: arn:aws:iam::983889169993:role/shipyard-preview
           aws-region: us-east-1
 
       - name: Is the environment up?
         id: env
         run: |
-          if out=$(aws ssm get-parameter --name /orders-demo/https-listener-arn --query Parameter.Value --output text 2>&1); then
+          if out=$(aws ssm get-parameter --name /shipyard/https-listener-arn --query Parameter.Value --output text 2>&1); then
             echo "up=true" >>"$GITHUB_OUTPUT"; echo "listener=$out" >>"$GITHUB_OUTPUT"
           elif grep -q ParameterNotFound <<<"$out"; then
             echo "up=false" >>"$GITHUB_OUTPUT"
@@ -86,14 +86,14 @@ jobs:
         if: steps.env.outputs.up == 'true'
         run: |
           names=(subnets preview/security-group preview/dropdb-family demo-run)
-          params=$(aws ssm get-parameters --names "${names[@]/#//orders-demo/}" --query 'Parameters[].[Name,Value]' --output json)
-          get() { jq -r --arg n "/orders-demo/$1" '.[] | select(.[0] == $n) | .[1]' <<<"$params"; }
+          params=$(aws ssm get-parameters --names "${names[@]/#//shipyard/}" --query 'Parameters[].[Name,Value]' --output json)
+          get() { jq -r --arg n "/shipyard/$1" '.[] | select(.[0] == $n) | .[1]' <<<"$params"; }
           family=$(get preview/dropdb-family)
           if [ -z "$family" ]; then echo "No dropdb task in this environment; database pr_$PR stays until \`just env down\`"; exit 0; fi
           network="awsvpcConfiguration={subnets=[$(get subnets)],securityGroups=[$(get preview/security-group)],assignPublicIp=ENABLED}"
           run=$(aws ecs run-task --cluster "$CLUSTER" --task-definition "$family" --launch-type FARGATE \
             --started-by "preview-$PR" --network-configuration "$network" \
-            --tags key=preview,value="$NAME" key=project,value=orders-demo key=demo-run,value="$(get demo-run)" \
+            --tags key=preview,value="$NAME" key=project,value=shipyard key=demo-run,value="$(get demo-run)" \
             --overrides "{\"containerOverrides\":[{\"name\":\"dropdb\",\"environment\":[{\"name\":\"PR\",\"value\":\"$PR\"}]}]}")
           task=$(jq -r '.tasks[0].taskArn // empty' <<<"$run")
           if [ -z "$task" ]; then echo "::error::RunTask failed: $(jq -c .failures <<<"$run")"; exit 1; fi
@@ -103,7 +103,7 @@ jobs:
           done
           desc=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$task")
           exit_code=$(jq -r '.tasks[0].containers[] | select(.name == "dropdb") | .exitCode // "none"' <<<"$desc")
-          group=$(aws ssm get-parameter --name /orders-demo/preview/log-group --query Parameter.Value --output text)
+          group=$(aws ssm get-parameter --name /shipyard/preview/log-group --query Parameter.Value --output text)
           aws logs get-log-events --log-group-name "$group" --log-stream-name "dropdb/dropdb/${task##*/}" \
             --start-from-head --query 'events[].message' --output text | tr '\t' '\n' || true
           if [ "$exit_code" != 0 ]; then
@@ -112,9 +112,9 @@ jobs:
 
       - name: Deregister task definitions
         run: |
-          # --family-prefix orders-demo-pr-1 also matches pr-12, so keep the exact family only.
-          for td in $(aws ecs list-task-definitions --family-prefix "orders-demo-$NAME" --status ACTIVE \
-              --query 'taskDefinitionArns[]' --output text | tr '\t' '\n' | grep -E "/orders-demo-$NAME:[0-9]+$"); do
+          # --family-prefix shipyard-pr-1 also matches pr-12, so keep the exact family only.
+          for td in $(aws ecs list-task-definitions --family-prefix "shipyard-$NAME" --status ACTIVE \
+              --query 'taskDefinitionArns[]' --output text | tr '\t' '\n' | grep -E "/shipyard-$NAME:[0-9]+$"); do
             aws ecs deregister-task-definition --task-definition "$td" >/dev/null
             echo "Deregistered $td"
           done
@@ -123,7 +123,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          marker='<!-- orders-demo-preview -->'
+          marker='<!-- shipyard-preview -->'
           id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
             --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n1)
           if [ -n "$id" ]; then

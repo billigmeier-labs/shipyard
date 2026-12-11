@@ -67,7 +67,7 @@ public static class TourContent
         ["preview"] = new(["runner", "ecr", "ecs", "rds"], ["Preview job on a runner", "PR image pushed to ECR", "ECS starts a service for this PR", "Its own database on RDS", "URL posted on the PR"], D(
             ("runner", [new("Job: Preview up", "Builds the PR's image and signs in to AWS with the preview role")]),
             ("ecr", [new("orders-api-preview:pr-{pr}", "A preview-only image; ECR expires it after 7 days")]),
-            ("ecs", [new("cluster orders-demo › service pr-{pr}", "1 task: one copy of the container, 0.25 vCPU"), new("pr-{pr}.demo.joshb.app", "Its own address, removed when the PR closes")]),
+            ("ecs", [new("cluster shipyard › service pr-{pr}", "1 task: one copy of the container, 0.25 vCPU"), new("pr-{pr}.demo.joshb.app", "Its own address, removed when the PR closes")]),
             ("rds", [new("orders-nonprod › db pr_{pr}", "Created for this PR, migrated, seeded")]))),
         ["queue"] = new(["repo", "runner", "queue"], ["PR joins the queue", "Re-tested on a runner against latest main", "Squash-merged into main"], D(
             ("queue", [new("#{pr}", "Tested on top of everything ahead of it")]),
@@ -86,10 +86,10 @@ public static class TourContent
             ("cw", [new("deploy alarms", "5xx and p95 latency; an alarm in the bake period rolls the deploy back")]))),
         ["traffic"] = new(["ecs", "cw"], ["Load generator task starts on ECS", "Simulated customers browse, search and order on demo.joshb.app", "The load balancer counts every request", "CloudWatch shows rate, errors and latency"], D(
             ("ecs", [new("task loadgen", "NBomber, normal load for a few minutes; every request says its journey in X-Journey"), new("service api-prod", "Serves the new version to real traffic")]),
-            ("cw", [new("ALB metrics", "Requests, 5xx responses and p95 latency per environment, every minute"), new("OrdersDemo metrics", "The app's own OpenTelemetry numbers per endpoint, through the collector sidecar")]))),
+            ("cw", [new("ALB metrics", "Requests, 5xx responses and p95 latency per environment, every minute"), new("Shipyard metrics", "The app's own OpenTelemetry numbers per endpoint, through the collector sidecar")]))),
         ["monitor"] = new(["ecs", "cw", "runner", "claude", "repo"], ["App on ECS", "CloudWatch logs and alarms", "Alarm starts the incident agent on a runner", "Claude investigates", "Issue opened"], D(
             ("ecs", [new("service api-prod", "2 tasks sending logs, metrics and traces")]),
-            ("cw", [new("log group /ecs/orders-demo/api-prod", "Every request as one JSON line: journey, flag values, version, trace id"), new("alarms", "5xx count and p95 latency, per service")]),
+            ("cw", [new("log group /ecs/shipyard/api-prod", "Every request as one JSON line: journey, flag values, version, trace id"), new("alarms", "5xx count and p95 latency, per service")]),
             ("runner", [new("Job: incident", "Starts only when an alarm fires")]),
             ("claude", [new("On an alarm", "Reads logs, recent deploys and commits")]),
             ("repo", [new("New issue", "Opened with the evidence; triage takes it from there")]))),

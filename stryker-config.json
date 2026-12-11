@@ -1,7 +1,7 @@
 {
   "stryker-config": {
     "project-info": {
-      "name": "github.com/billigmeier-labs/orders-demo",
+      "name": "github.com/billigmeier-labs/shipyard",
       "module": "Orders.Api",
       "version": "main"
     },

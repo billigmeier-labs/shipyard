@@ -69,7 +69,7 @@ var scenarios = LoadPlan.Journeys.Select(journey =>
 var timer = Stopwatch.StartNew();
 NBomberRunner
     .RegisterScenarios(scenarios)
-    .WithTestSuite("orders-demo")
+    .WithTestSuite("shipyard")
     .WithTestName(settings.Scenario.ToString().ToLowerInvariant())
     .WithReportFolder(Path.Combine(Path.GetTempPath(), "nbomber-reports"))
     .Run();

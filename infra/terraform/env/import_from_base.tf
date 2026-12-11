@@ -30,7 +30,7 @@ import {
 import {
   for_each = local.adopt
   to       = aws_secretsmanager_secret.console
-  id       = "arn:aws:secretsmanager:us-east-1:983889169993:secret:orders-demo/console-OLQftc"
+  id       = "arn:aws:secretsmanager:us-east-1:983889169993:secret:shipyard/console-OLQftc"
 }
 
 import {

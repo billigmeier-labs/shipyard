@@ -12,7 +12,7 @@ may push directly to `main` and admin-merge PRs. This is used for:
 - demo resets (`just demo reset` reverts the agents' last changes on `main` so scenarios can run again),
 - break-glass fixes.
 
-Everyone else, including the agents (`claude[bot]`, `orders-automation[bot]`) and Dependabot, goes through a PR, the
+Everyone else, including the agents (`claude[bot]`, `shipyard-automation[bot]`) and Dependabot, goes through a PR, the
 required checks and the merge queue.
 
 ## Why

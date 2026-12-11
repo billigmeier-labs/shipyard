@@ -1,4 +1,4 @@
-# Alarms. All are named orders-demo-<service>-<kind>, so the EventBridge rule in eventbridge.tf forwards
+# Alarms. All are named shipyard-<service>-<kind>, so the EventBridge rule in eventbridge.tf forwards
 # their state changes to GitHub (incident.yml) and the console lists them (ALARM_PREFIX).
 #
 # Per service (prod, staging and console):
@@ -122,7 +122,7 @@ resource "aws_cloudwatch_metric_alarm" "error_rate" {
 # ------------------------------------------------------------ task restarts ----
 # ECS has no "task restarted" metric without Container Insights, so ECS task state changes for service
 # tasks that stopped for a bad reason (essential container exited, failed to start, failed health checks)
-# are written to a log group, and a metric filter counts them per service: OrdersDemo TaskStops{group}.
+# are written to a log group, and a metric filter counts them per service: Shipyard TaskStops{group}.
 # Tasks replaced by a normal deployment or scaled in (ServiceSchedulerInitiated "Scaling activity") don't count.
 
 resource "aws_cloudwatch_log_group" "task_stops" {
@@ -148,7 +148,7 @@ resource "aws_cloudwatch_log_resource_policy" "task_stops" {
 
 resource "aws_cloudwatch_event_rule" "task_stops" {
   name        = "${local.name}-task-stops"
-  description = "orders-demo service tasks that crashed, failed to start or failed health checks"
+  description = "shipyard service tasks that crashed, failed to start or failed health checks"
 
   event_pattern = jsonencode({
     source        = ["aws.ecs"]
@@ -179,7 +179,7 @@ resource "aws_cloudwatch_log_metric_filter" "task_stops" {
 
   metric_transformation {
     name       = "TaskStops"
-    namespace  = "OrdersDemo"
+    namespace  = "Shipyard"
     value      = "1"
     unit       = "Count"
     dimensions = { group = "$.detail.group" }
@@ -191,7 +191,7 @@ resource "aws_cloudwatch_metric_alarm" "task_restarts" {
 
   alarm_name          = "${local.name}-${each.key}-task-restarts"
   alarm_description   = "${each.key}: a task crashed, failed to start or failed its health checks (last 5 minutes)"
-  namespace           = "OrdersDemo"
+  namespace           = "Shipyard"
   metric_name         = "TaskStops"
   statistic           = "Sum"
   period              = 60

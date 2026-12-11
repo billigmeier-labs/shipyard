@@ -1,16 +1,16 @@
 # infra
 
-AWS for the orders demo (account 983889169993, us-east-1), in two Terraform
+AWS for the Shipyard (account 983889169993, us-east-1), in two Terraform
 layers with state in `s3://joshb-terraform-state-983889169993` (S3 native locking).
-Every resource is tagged `project=orders-demo` and `demo-run`: the run number for what one demo builds,
+Every resource is tagged `project=shipyard` and `demo-run`: the run number for what one demo builds,
 `persistent` for what stays between demos.
 
 ## Layers
 
 | Layer | State key | Holds | Lifetime |
 | --- | --- | --- | --- |
-| `terraform/base` | `orders-demo/base.tfstate` | GitHub OIDC roles `orders-demo-deploy`, `orders-demo-release`, `orders-demo-preview`, `orders-demo-incident-readonly`; ECR repositories `orders-api`, `orders-console`, `orders-loadgen` (immutable tags), `orders-api-preview` (empty between demos); SSM `/orders-demo/demo-run`; metrics bucket `orders-demo-metrics-983889169993` and SSM `/orders-demo/metrics-bucket` | Kept between demos (`demo-run=persistent`) |
-| `terraform/env` | `orders-demo/env.tfstate` | ACM certificate for `demo.joshb.app` + `*.demo.joshb.app` and its validation record; ALB and the host records; ECS cluster `orders-demo`, services `api-prod`, `api-staging`, `console`, one-off task definitions (migrations, load generator, preview database drop); RDS `orders-prod`, `orders-nonprod`; AppConfig app `orders-demo` (envs `prod`, `staging`, `preview`, profile `feature-flags`); console secret `orders-demo/console`; alarms, dashboards, log groups; EventBridge alarm → GitHub `repository_dispatch`; SSM parameters under `/orders-demo/` | One demo run (`demo-run=<N>`): `just env down` wipes it |
+| `terraform/base` | `shipyard/base.tfstate` | GitHub OIDC roles `shipyard-deploy`, `shipyard-release`, `shipyard-preview`, `shipyard-incident-readonly`; ECR repositories `orders-api`, `orders-console`, `orders-loadgen` (immutable tags), `orders-api-preview` (empty between demos); SSM `/shipyard/demo-run`; metrics bucket `shipyard-metrics-983889169993` and SSM `/shipyard/metrics-bucket` | Kept between demos (`demo-run=persistent`) |
+| `terraform/env` | `shipyard/env.tfstate` | ACM certificate for `demo.joshb.app` + `*.demo.joshb.app` and its validation record; ALB and the host records; ECS cluster `shipyard`, services `api-prod`, `api-staging`, `console`, one-off task definitions (migrations, load generator, preview database drop); RDS `orders-prod`, `orders-nonprod`; AppConfig app `shipyard` (envs `prod`, `staging`, `preview`, profile `feature-flags`); console secret `shipyard/console`; alarms, dashboards, log groups; EventBridge alarm → GitHub `repository_dispatch`; SSM parameters under `/shipyard/` | One demo run (`demo-run=<N>`): `just env down` wipes it |
 
 Kept outside this repo: the Route 53 zone `joshb.app`, the state bucket and GitHub's OIDC provider (infra repo).
 `env` reads `base` outputs through `terraform_remote_state`, so base must be applied first.
@@ -26,15 +26,15 @@ From the repo root:
 | `just env leftovers [run]` | Fails with a list if the real services still hold anything from the demo: images, task definitions, the cluster, RDS, load balancers, target groups, security groups, secrets, EventBridge rules, AppConfig, alarms, dashboards, log groups, DNS records under `demo.joshb.app` or its certificate (`demo-run=persistent` resources are kept). Retries for up to 10 minutes while deletions settle. AWS's tagging index lags by hours, so what it still lists is only reported. |
 | `just env plan` | Read-only plan of base and env (no lock). |
 | `just env nuke` | `down`, then destroy base too (fails on the metrics bucket while it holds snapshots, on purpose). |
-| `just env status` | Resources tagged `project=orders-demo`, with their `demo-run`. |
+| `just env status` | Resources tagged `project=shipyard`, with their `demo-run`. |
 | `just load start <scenario> --minutes <N>` / `just load stop` / `just load status` | Load generator on ECS against production, same as the console's control (`normal`, `peak`, `spike`, `soak`). `just load local <scenario> <minutes>` runs it here. |
 | `just prod pause` / `just prod resume` / `just prod status` | Hold production deploys during an incident (below). |
 | `just rollback [prod\|staging]` | Previous release, no bake, in about two minutes (below). |
 
 `up` and `plan` read the alarm-dispatch GitHub token with
-`op read "op://Service - Agent Orders Demo/orders-demo-automation/credential"` into `TF_VAR_github_dispatch_token`
+`op read "op://Service - Agent Shipyard/shipyard-automation/credential"` into `TF_VAR_github_dispatch_token`
 (using `OP_SERVICE_ACCOUNT_TOKEN`, or the short-lived agent token in `~/.op-agent-token` if unset; on atlas Josh makes
-one with `just op-agent-read 8h "Service - Agent Orders Demo"` in `~/projects-personal/home`). `up` and `down` also
+one with `just op-agent-read 8h "Service - Agent Shipyard"` in `~/projects-personal/home`). `up` and `down` also
 need `gh` signed in with rights to run workflows and close PRs and issues. `TF_VAR_demo_run` comes from SSM.
 
 ## How deploys work
@@ -42,18 +42,18 @@ need `gh` signed in with rights to run workflows and close PRs and issues. `TF_V
 - Terraform creates the services and the first task definition revision (image `:bootstrap`, desired
   count 0), so `up` works before any image is pushed.
 - Services ignore `task_definition` and `desired_count`. CI deploys by registering a new revision of the
-  family (`orders-demo-<service>`, copying the newest revision with its tags and swapping the image and
+  family (`shipyard-<service>`, copying the newest revision with its tags and swapping the image and
   `APP_VERSION`/`APP_COMMIT`) and calling `UpdateService` with that revision and `--desired-count` from
-  `/orders-demo/services/<service>/desired-count`. Re-running `up` never reverts a deploy; changes to the
+  `/shipyard/services/<service>/desired-count`. Re-running `up` never reverts a deploy; changes to the
   task definition in Terraform reach the services with the next deploy.
-- Deployments roll back on the circuit breaker or when `orders-demo-<service>-5xx`, `-p95` or (API)
+- Deployments roll back on the circuit breaker or when `shipyard-<service>-5xx`, `-p95` or (API)
   `-error-rate` fires during the rollout or the bake (staging 1 minute, prod 4, console 3).
-- Migrations: `RunTask` of `orders-demo-migrate-<prod|staging>` with the new image (container `migrate`,
+- Migrations: `RunTask` of `shipyard-migrate-<prod|staging>` with the new image (container `migrate`,
   entry point `./efbundle`, `--propagate-tags TASK_DEFINITION`). deploy.yml skips it when
   `src/Orders.Api/Data/Migrations` is unchanged since the commit the environment runs.
 - Previews (`pr-<N>`): the preview role may create services, target groups (named `pr-*`) and HTTPS listener
   rules (tagged `preview=pr-<N>`; priorities from 1000) for host `pr-<N>.demo.joshb.app`, which the wildcard
-  record and certificate cover. Closing the PR drops database `pr_<N>` too (`orders-demo-pr-dropdb`, a
+  record and certificate cover. Closing the PR drops database `pr_<N>` too (`shipyard-pr-dropdb`, a
   postgres client task with the preview execution role and security group); the nightly reaper drops any
   `pr_<N>` whose PR is not open.
 
@@ -92,16 +92,16 @@ deploys that were waiting; `just prod status` shows the state. Needs a repo admi
 
 ## Observability
 
-- Logs: `/ecs/orders-demo/<service>` (7 days). Traces: X-Ray, through the ADOT sidecar.
+- Logs: `/ecs/shipyard/<service>` (7 days). Traces: X-Ray, through the ADOT sidecar.
 - Per-endpoint metrics: the ADOT sidecar's inline config (`AOT_CONFIG_CONTENT`, `env/ecs.tf`) turns the
-  API's `http.server.request.duration` into CloudWatch namespace `OrdersDemo`, metric `RequestDuration`,
+  API's `http.server.request.duration` into CloudWatch namespace `Shipyard`, metric `RequestDuration`,
   dimensions service, environment, endpoint, status_class (contract in `docs/contracts.md`), via EMF records
-  in `/ecs/orders-demo/metrics`. Prod and staging task roles may write there; previews send traces only.
+  in `/ecs/shipyard/metrics`. Prod and staging task roles may write there; previews send traces only.
 - Alarms (`env/alarms.tf`), per environment: `-5xx`, `-p95`, `-error-rate` (metric math, 5 % of at least 20
   requests a minute), `-unhealthy` (ALB `UnHealthyHostCount`), `-task-restarts` (EventBridge ECS task state
-  changes → `/aws/events/orders-demo/task-stops` → metric filter `OrdersDemo TaskStops`). All are named
-  `orders-demo-*`, so EventBridge sends them to `incident.yml`.
-- Dashboards: `orders-demo-prod`, `orders-demo-staging`.
+  changes → `/aws/events/shipyard/task-stops` → metric filter `Shipyard TaskStops`). All are named
+  `shipyard-*`, so EventBridge sends them to `incident.yml`.
+- Dashboards: `shipyard-prod`, `shipyard-staging`.
 
 ## Database credentials
 

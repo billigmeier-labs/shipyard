@@ -1,4 +1,4 @@
-# Orders demo task runner. Run `just` to list recipes.
+# Shipyard task runner. Run `just` to list recipes.
 #
 # scripts/dotnet calls `dotnet` directly when it is installed (devcontainer, agents) and otherwise
 # runs it inside the devcontainer's .NET SDK image. CI forces the image (DOTNET_IN_DOCKER=1), so a
@@ -278,7 +278,7 @@ e2e *args:
 e2e-live *args:
     #!/usr/bin/env bash
     set -euo pipefail
-    token_file="$HOME/.config/op/orders-demo-console-token"
+    token_file="$HOME/.config/op/shipyard-console-token"
     [ -r "$token_file" ] || { echo "Put the console verification token in $token_file" >&2; exit 1; }
     E2E_MODE=live CONSOLE_URL={{ console_url }} CONSOLE_VERIFICATION_TOKEN="$(tr -d '[:space:]' < "$token_file")" \
         just _playwright {{ args }}
@@ -302,7 +302,7 @@ rollback env="prod":
     set -euo pipefail
     export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
     case "{{ env }}" in prod|staging) ;; *) echo "env must be prod or staging"; exit 1 ;; esac
-    cluster=orders-demo svc="api-{{ env }}" family="orders-demo-api-{{ env }}"
+    cluster=shipyard svc="api-{{ env }}" family="shipyard-api-{{ env }}"
     start=$(date +%s)
     image() { aws ecs describe-task-definition --task-definition "$1" --query 'taskDefinition.containerDefinitions[0].image' --output text; }
     service() { aws ecs describe-services --cluster "$cluster" --services "$svc" --query 'services[0]' --output json; }

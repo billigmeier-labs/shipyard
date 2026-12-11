@@ -41,7 +41,7 @@ variable "migrate_command" {
 
 variable "github_repo" {
   type    = string
-  default = "billigmeier-labs/orders-demo"
+  default = "billigmeier-labs/shipyard"
 }
 
 variable "github_dispatch_token" {
@@ -51,7 +51,7 @@ variable "github_dispatch_token" {
 }
 
 variable "demo_run" {
-  description = "Demo run number N (SSM /orders-demo/demo-run); `just env up/plan/down` set TF_VAR_demo_run."
+  description = "Demo run number N (SSM /shipyard/demo-run); `just env up/plan/down` set TF_VAR_demo_run."
   type        = string
   validation {
     condition     = can(regex("^[0-9]+$", var.demo_run))

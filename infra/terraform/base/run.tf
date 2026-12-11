@@ -4,7 +4,7 @@
 # resource is tagged demo-run=<N> (resources here are tagged demo-run=persistent). The console reads it
 # to label its per-run snapshot. Terraform only creates it; the value belongs to `just env up`.
 resource "aws_ssm_parameter" "demo_run" {
-  name        = "/orders-demo/demo-run"
+  name        = "/shipyard/demo-run"
   description = "Current demo run number (set by just env up)"
   type        = "String"
   # The environment that was up when this parameter was introduced counts as run 1.
@@ -47,7 +47,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "metrics" {
 }
 
 resource "aws_ssm_parameter" "metrics_bucket" {
-  name        = "/orders-demo/metrics-bucket"
+  name        = "/shipyard/metrics-bucket"
   description = "S3 bucket for per-run metric snapshots (runs/<N>.json)"
   type        = "String"
   value       = aws_s3_bucket.metrics.bucket

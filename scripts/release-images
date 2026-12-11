@@ -33,7 +33,7 @@ build() {
     fi
     docker buildx build --platform linux/arm64 -f "$dockerfile" "${cache[@]}" \
         --label "org.opencontainers.image.revision=$sha" \
-        --label "org.opencontainers.image.source=${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-billigmeier-labs/orders-demo}" \
+        --label "org.opencontainers.image.source=${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-billigmeier-labs/shipyard}" \
         -t "$registry/$repo:$sha" --push .
     echo "| $repo | pushed \`$repo:$sha\` |" >>"$summary"
 }

@@ -1,5 +1,5 @@
 {
-  "name": "orders-demo",
+  "name": "shipyard",
   // Built FROM the one .NET SDK image used everywhere: this devcontainer, `scripts/dotnet` on machines without
   // an SDK, and every CI job (see Dockerfile; scripts/sdk-image reads its FROM line).
   "build": { "dockerfile": "Dockerfile" },

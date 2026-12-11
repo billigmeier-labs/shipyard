@@ -80,7 +80,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      # This job holds the automation app token and the Anthropic key, so it never runs anything the PR changed:
+      # This job holds the automation app token and the Claude token, so it never runs anything the PR changed:
       # every script comes from the base branch (copied to $RUNNER_TEMP/base); the PR checkout is only read.
       # The tier also uses the base branch's CODEOWNERS, so a PR can't lower its own tier.
       - name: Scripts from the base branch
@@ -139,9 +139,10 @@ jobs:
         if: github.event_name == 'pull_request' && steps.override.outputs.active != 'true' && steps.state.outputs.fork != 'true'
         uses: anthropics/claude-code-action@4fa93a88de49bbef68b10eb15aabedf28ca0e1ed # v1
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Josh's Claude subscription (claude setup-token; 1Password Service - Agent Shipyard/claude-code-token).
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Agent and Dependabot PRs are opened by bots; they're reviewed like everyone else's.
-          allowed_bots: "claude,claude[bot],dependabot,dependabot[bot],orders-automation,orders-automation[bot]"
+          allowed_bots: "claude,claude[bot],dependabot,dependabot[bot],shipyard-automation,shipyard-automation[bot]"
           prompt: |
             You are the code reviewer for this repository. Read AGENTS.md. Review PR #${{ env.PR }}:
             `gh pr view ${{ env.PR }}` for the description and linked issue (`gh issue view <n>` for the issue),

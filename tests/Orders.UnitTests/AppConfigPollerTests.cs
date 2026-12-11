@@ -20,6 +20,9 @@ public class FakeAppConfigData : DispatchProxy
     /// <summary>Called with the poll count after each poll is answered.</summary>
     public Action<int>? OnPoll { get; set; }
 
+    /// <summary>When set, every poll fails with a cancellation, as when the host stops during a request.</summary>
+    public bool CancelPolls { get; set; }
+
     public static (IAmazonAppConfigData Client, FakeAppConfigData Fake) Create()
     {
         var client = Create<IAmazonAppConfigData, FakeAppConfigData>();
@@ -37,6 +40,11 @@ public class FakeAppConfigData : DispatchProxy
                 Polls.Add((GetLatestConfigurationRequest)args![0]!);
                 var response = Responses.Dequeue();
                 OnPoll?.Invoke(Polls.Count);
+                if (CancelPolls)
+                {
+                    return Task.FromException<GetLatestConfigurationResponse>(new OperationCanceledException());
+                }
+
                 return response is null
                     ? Task.FromException<GetLatestConfigurationResponse>(new InvalidOperationException("AppConfig is down"))
                     : Task.FromResult(response);
@@ -60,7 +68,7 @@ internal sealed class CapturingLogger<T> : ILogger<T>
 
 public class AppConfigPollerTests
 {
-    internal static readonly AppConfigSettings Settings = new("orders-demo", "staging", "flags-profile");
+    internal static readonly AppConfigSettings Settings = new("shipyard", "staging", "flags-profile");
 
     internal static GetLatestConfigurationResponse Reply(string? json, string next = "next") => new()
     {
@@ -106,7 +114,7 @@ public class AppConfigPollerTests
         var logger = await RunAsync(fake, client, flags, stopAfterPolls: 1, () => flags.IsEnabled("zeta"));
 
         var session = Assert.Single(fake.Sessions);
-        Assert.Equal("orders-demo", session.ApplicationIdentifier);
+        Assert.Equal("shipyard", session.ApplicationIdentifier);
         Assert.Equal("staging", session.EnvironmentIdentifier);
         Assert.Equal("flags-profile", session.ConfigurationProfileIdentifier);
         Assert.Equal(15, session.RequiredMinimumPollIntervalInSeconds);
@@ -131,6 +139,23 @@ public class AppConfigPollerTests
         Assert.Empty(logger.Entries);
     }
 
+    [Fact]
+    public async Task ShorterPollIntervalFromAppConfig_IsRaisedToTheFifteenSecondFloor()
+    {
+        var (client, fake) = FakeAppConfigData.Create();
+        var reply = Reply("""{ "a": { "enabled": true } }""");
+        reply.NextPollIntervalInSeconds = 1;
+        fake.Responses.Enqueue(reply);
+        var flags = new AppConfigFeatureFlags();
+
+        // Without the floor the poller would poll again after 1 s and dequeue from the empty script (throwing,
+        // so a warning would be logged); with it, it is still waiting when stopped.
+        var logger = await RunAsync(fake, client, flags, stopAfterPolls: 1, () => flags.IsEnabled("a"));
+
+        Assert.Single(fake.Polls);
+        Assert.DoesNotContain(logger.Entries, e => e.Level == LogLevel.Warning);
+        Assert.Contains((LogLevel.Information, "Feature flags updated from AppConfig: a=on"), logger.Entries);
+    }
 }
 
 // Separate classes run in parallel, so the two 15 s poll intervals overlap.
@@ -155,6 +180,27 @@ public class AppConfigPollerReuseTests
 public class AppConfigPollerFailureTests
 {
     [Fact]
+    public async Task StopDuringARequest_EndsQuietlyWithoutAWarning()
+    {
+        var (client, fake) = FakeAppConfigData.Create();
+        fake.Responses.Enqueue(null);
+        fake.CancelPolls = true;
+        var flags = new AppConfigFeatureFlags();
+        var logger = new CapturingLogger<AppConfigPoller>();
+        using var poller = new AppConfigPoller(client, AppConfigPollerTests.Settings, flags, logger);
+        Task? stopping = null;
+        fake.OnPoll = _ => stopping = poller.StopAsync(TestContext.Current.CancellationToken);
+
+        await poller.StartAsync(TestContext.Current.CancellationToken);
+        await poller.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+        await stopping!;
+
+        Assert.True(poller.ExecuteTask.IsCompletedSuccessfully);
+        Assert.Single(fake.Polls);
+        Assert.Empty(logger.Entries);
+    }
+
+    [Fact]
     public async Task FailedPoll_KeepsOldFlagsLogsAWarningAndStartsAFreshSession()
     {
         var (client, fake) = FakeAppConfigData.Create();
@@ -168,6 +214,6 @@ public class AppConfigPollerFailureTests
         Assert.Equal(2, fake.Sessions.Count);
         Assert.Equal(["session-1", "session-2"], fake.Polls.Select(p => p.ConfigurationToken));
         Assert.True(flags.IsEnabled("a"));
-        Assert.Contains(logger.Entries, e => e.Level == LogLevel.Warning && e.Message.Contains("orders-demo/staging/flags-profile", StringComparison.Ordinal));
+        Assert.Contains(logger.Entries, e => e.Level == LogLevel.Warning && e.Message.Contains("shipyard/staging/flags-profile", StringComparison.Ordinal));
     }
 }

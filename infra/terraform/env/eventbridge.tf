@@ -1,4 +1,4 @@
-# Alarm state changes for orders-demo-* alarms -> GitHub repository_dispatch
+# Alarm state changes for shipyard-* alarms -> GitHub repository_dispatch
 # (event_type "alarm"). OK is only sent when recovering from ALARM, so new
 # alarms leaving INSUFFICIENT_DATA don't dispatch.
 
@@ -36,7 +36,7 @@ resource "aws_cloudwatch_event_api_destination" "github_dispatch" {
 
 resource "aws_cloudwatch_event_rule" "alarms" {
   name        = "${local.name}-alarm-state"
-  description = "orders-demo alarm state changes to GitHub"
+  description = "shipyard alarm state changes to GitHub"
 
   event_pattern = jsonencode({
     source        = ["aws.cloudwatch"]

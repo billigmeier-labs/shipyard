@@ -1,5 +1,5 @@
-# One CloudWatch dashboard per environment: orders-demo-prod and orders-demo-staging. Load balancer
-# metrics (what the alarms use), the per-endpoint metrics the collector sidecars send (OrdersDemo
+# One CloudWatch dashboard per environment: shipyard-prod and shipyard-staging. Load balancer
+# metrics (what the alarms use), the per-endpoint metrics the collector sidecars send (Shipyard
 # RequestDuration), ECS and task restarts, and the latest errors from the API's log group.
 
 locals {
@@ -81,7 +81,7 @@ resource "aws_cloudwatch_dashboard" "env" {
           period  = 60
           view    = "timeSeries"
           stacked = true
-          metrics = [[{ expression = "SEARCH('{OrdersDemo,endpoint,environment,service} MetricName=\"RequestDuration\" environment=\"${each.key}\"', 'SampleCount', 60)", id = "req", label = "" }]]
+          metrics = [[{ expression = "SEARCH('{Shipyard,endpoint,environment,service} MetricName=\"RequestDuration\" environment=\"${each.key}\"', 'SampleCount', 60)", id = "req", label = "" }]]
         }
       },
       {
@@ -91,7 +91,7 @@ resource "aws_cloudwatch_dashboard" "env" {
           region  = var.region
           period  = 60
           view    = "timeSeries"
-          metrics = [[{ expression = "SEARCH('{OrdersDemo,endpoint,environment,service,status_class} MetricName=\"RequestDuration\" environment=\"${each.key}\" status_class=\"5xx\"', 'SampleCount', 60)", id = "err", label = "" }]]
+          metrics = [[{ expression = "SEARCH('{Shipyard,endpoint,environment,service,status_class} MetricName=\"RequestDuration\" environment=\"${each.key}\" status_class=\"5xx\"', 'SampleCount', 60)", id = "err", label = "" }]]
         }
       },
       {
@@ -101,7 +101,7 @@ resource "aws_cloudwatch_dashboard" "env" {
           region  = var.region
           period  = 60
           view    = "timeSeries"
-          metrics = [[{ expression = "SEARCH('{OrdersDemo,endpoint,environment,service} MetricName=\"RequestDuration\" environment=\"${each.key}\"', 'p95', 60)", id = "p95", label = "" }]]
+          metrics = [[{ expression = "SEARCH('{Shipyard,endpoint,environment,service} MetricName=\"RequestDuration\" environment=\"${each.key}\"', 'p95', 60)", id = "p95", label = "" }]]
         }
       },
       {
@@ -114,7 +114,7 @@ resource "aws_cloudwatch_dashboard" "env" {
           metrics = [
             ["AWS/ApplicationELB", "HealthyHostCount", "TargetGroup", aws_lb_target_group.svc[each.value].arn_suffix, "LoadBalancer", aws_lb.this.arn_suffix, { stat = "Minimum", label = "Healthy" }],
             [".", "UnHealthyHostCount", ".", ".", ".", ".", { stat = "Maximum", label = "Unhealthy", color = "#d62728" }],
-            ["OrdersDemo", "TaskStops", "group", "service:${each.value}", { stat = "Sum", label = "Task restarts", color = "#9467bd" }],
+            ["Shipyard", "TaskStops", "group", "service:${each.value}", { stat = "Sum", label = "Task restarts", color = "#9467bd" }],
           ]
         }
       },

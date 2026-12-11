@@ -6,7 +6,7 @@ using Amazon.CostExplorer.Model;
 namespace Orders.Console.Integrations.Aws;
 
 /// <summary>
-/// Unblended cost for resources tagged project=orders-demo: month to date and today, and per demo run
+/// Unblended cost for resources tagged project=shipyard: month to date and today, and per demo run
 /// (tag demo-run=&lt;N&gt;). Cost Explorer charges per request and lags by hours, so answers are kept for an hour.
 /// </summary>
 public sealed class AwsCost(IAmazonCostExplorer costExplorer, ConsoleOptions options, TimeProvider time) : ICostService

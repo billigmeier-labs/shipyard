@@ -129,10 +129,10 @@ public class AppConfigFeatureFlagTests
     public void Settings_OnlyApplication_UsesDefaults()
     {
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["APPCONFIG_APPLICATION"] = "orders-demo" })
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["APPCONFIG_APPLICATION"] = "shipyard" })
             .Build();
 
-        Assert.Equal(new AppConfigSettings("orders-demo", "prod", "feature-flags"), AppConfigSettings.From(configuration));
+        Assert.Equal(new AppConfigSettings("shipyard", "prod", "feature-flags"), AppConfigSettings.From(configuration));
     }
 
     [Fact]
@@ -141,12 +141,12 @@ public class AppConfigFeatureFlagTests
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["APPCONFIG_APPLICATION"] = "orders-demo",
+                ["APPCONFIG_APPLICATION"] = "shipyard",
                 ["APPCONFIG_ENVIRONMENT"] = "staging",
                 ["APPCONFIG_PROFILE"] = "custom-flags",
             })
             .Build();
 
-        Assert.Equal(new AppConfigSettings("orders-demo", "staging", "custom-flags"), AppConfigSettings.From(configuration));
+        Assert.Equal(new AppConfigSettings("shipyard", "staging", "custom-flags"), AppConfigSettings.From(configuration));
     }
 }

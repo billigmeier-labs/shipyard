@@ -5,7 +5,7 @@
 
 ## Decision
 
-Workflow automation acts as its own GitHub App, `orders-automation[bot]`.
+Workflow automation acts as its own GitHub App, `shipyard-automation[bot]`.
 
 ## Why
 

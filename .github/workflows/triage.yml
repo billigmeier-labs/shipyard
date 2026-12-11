@@ -45,13 +45,13 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then echo "allowed=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           # Issues our automation opens already routed (mutation issues come labelled agent + risk:low, the low-score
           # issue needs-human) aren't re-scored, so triage can't send them the other way.
-          case "$AUTHOR" in "orders-automation[bot]")
+          case "$AUTHOR" in "shipyard-automation[bot]")
             if [[ ",$LABELS," == *",agent,"* || ",$LABELS," == *",needs-human,"* ]]; then
               echo "::notice::Opened already routed ($LABELS); not re-triaging."; echo "allowed=false" >> "$GITHUB_OUTPUT"; exit 0
             fi ;;
           esac
           # Our own automation (incident, mutation and flaky-test issues) is trusted; bots have no collaborator permission to check.
-          case "$AUTHOR" in "orders-automation[bot]"|"claude[bot]") echo "allowed=true" >> "$GITHUB_OUTPUT"; exit 0;; esac
+          case "$AUTHOR" in "shipyard-automation[bot]"|"claude[bot]") echo "allowed=true" >> "$GITHUB_OUTPUT"; exit 0;; esac
           level=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$AUTHOR/permission" --jq .permission 2>/dev/null || echo none)
           case "$level" in admin|maintain|write) echo "allowed=true" >> "$GITHUB_OUTPUT";;
             *) echo "allowed=false" >> "$GITHUB_OUTPUT"; echo "::notice::$AUTHOR has '$level' access; not triaging automatically.";; esac
@@ -74,9 +74,10 @@ jobs:
         if: steps.gate.outputs.allowed == 'true'
         uses: anthropics/claude-code-action@4fa93a88de49bbef68b10eb15aabedf28ca0e1ed # v1
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Josh's Claude subscription (claude setup-token; 1Password Service - Agent Shipyard/claude-code-token).
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Our automation app labels issues and opens incident/mutation issues, so it starts these runs.
-          allowed_bots: "orders-automation,orders-automation[bot],claude,claude[bot]"
+          allowed_bots: "shipyard-automation,shipyard-automation[bot],claude,claude[bot]"
           prompt: |
             You are the triager for this repository. Read AGENTS.md and docs/contracts.md, then read issue #${{ env.ISSUE }}
             from the file `.triage-issue.md` (don't fetch it yourself). Look at the code it would touch.

@@ -38,7 +38,7 @@ public sealed partial class GitHubService(HttpClient http, ConsoleOptions option
     {
         http.BaseAddress = new Uri(options.GitHubApiUrl.TrimEnd('/') + "/");
         http.Timeout = TimeSpan.FromSeconds(20);
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("orders-demo-console");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("shipyard-console");
         http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         http.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
         if (options.GitHubToken is not null)

@@ -10,11 +10,11 @@ on:
         type: string
         required: true
       environment:
-        description: GitHub environment (staging or production); its OIDC subject is what orders-demo-deploy trusts
+        description: GitHub environment (staging or production); its OIDC subject is what shipyard-deploy trusts
         type: string
         required: true
       service:
-        description: ECS service; its task definition family is orders-demo-<service>, its container <service>
+        description: ECS service; its task definition family is shipyard-<service>, its container <service>
         type: string
         required: true
       repository:
@@ -49,7 +49,7 @@ permissions: {}
 
 env:
   AWS_REGION: us-east-1
-  CLUSTER: orders-demo
+  CLUSTER: shipyard
 
 jobs:
   deploy:
@@ -70,13 +70,13 @@ jobs:
     steps:
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
-          role-to-assume: arn:aws:iam::983889169993:role/orders-demo-deploy
+          role-to-assume: arn:aws:iam::983889169993:role/shipyard-deploy
           aws-region: us-east-1
 
       - name: Read deploy settings
         id: cfg
         run: |
-          get() { aws ssm get-parameter --name "/orders-demo/$1" --query Parameter.Value --output text; }
+          get() { aws ssm get-parameter --name "/shipyard/$1" --query Parameter.Value --output text; }
           registry="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.$AWS_REGION.amazonaws.com"
           {
             echo "subnets=$(get subnets)"
@@ -139,7 +139,7 @@ jobs:
           IMAGE: ${{ steps.cfg.outputs.image }}
           SHORT: ${{ steps.cfg.outputs.short }}
         run: |
-          current=$(aws ecs describe-task-definition --task-definition "orders-demo-$SERVICE" --include TAGS)
+          current=$(aws ecs describe-task-definition --task-definition "shipyard-$SERVICE" --include TAGS)
           input=$(jq --arg c "$SERVICE" --arg img "$IMAGE" --arg v "$SHORT" '
             (if (.tags // []) | length > 0 then {tags} else {} end) + (.taskDefinition
               | .containerDefinitions |= map(if .name == $c then

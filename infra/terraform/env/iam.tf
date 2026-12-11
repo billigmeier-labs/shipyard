@@ -14,8 +14,8 @@ data "aws_iam_policy_document" "ecs_tasks_trust" {
 }
 
 # Role names must start with the base layer's ecs_role_prefix: the GitHub
-# deploy role may pass orders-demo-ecs-*, the preview role only
-# orders-demo-ecs-preview-execution and orders-demo-ecs-preview-task (names in
+# deploy role may pass shipyard-ecs-*, the preview role only
+# shipyard-ecs-preview-execution and shipyard-ecs-preview-task (names in
 # the base layer's locals.tf). Any same-repo PR can use the preview role, so
 # those two roles must never reach anything production or console.
 
@@ -49,7 +49,7 @@ resource "aws_iam_role_policy" "execution_secrets" {
 
 # ---------------------------------------------------- preview execution ----
 
-# Execution role for PR previews (preview.yml registers orders-demo-pr-<N> with it). Pulls only
+# Execution role for PR previews (preview.yml registers shipyard-pr-<N> with it). Pulls only
 # orders-api-preview, writes only the preview log group, reads only the nonprod database secret.
 # The ADOT sidecar image is on public ECR, which needs no permissions.
 resource "aws_iam_role" "preview_execution" {
@@ -184,8 +184,8 @@ data "aws_iam_policy_document" "console" {
     resources = ["*"]
   }
 
-  # The current demo run and where its snapshot goes (contract: /orders-demo/demo-run,
-  # /orders-demo/metrics-bucket).
+  # The current demo run and where its snapshot goes (contract: /shipyard/demo-run,
+  # /shipyard/metrics-bucket).
   statement {
     sid     = "ReadRunParameters"
     actions = ["ssm:GetParameter", "ssm:GetParameters"]

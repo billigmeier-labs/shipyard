@@ -3,7 +3,7 @@ name: Preview reaper
 # Safety net for previews whose close event was missed (workflow failed, environment was down then up):
 # finds pr-<N> services, listener rules, target groups and task definitions whose PR is no longer open
 # and removes them with the same steps as closing the PR, then drops every pr_<N> database on the
-# non-prod instance whose PR is not open (orders-demo-pr-dropdb task with KEEP=<open PRs>).
+# non-prod instance whose PR is not open (shipyard-pr-dropdb task with KEEP=<open PRs>).
 on:
   schedule:
     - cron: "17 9 * * *" # 3:17 AM Central (CST), every night
@@ -17,13 +17,13 @@ permissions: {}
 
 env:
   AWS_REGION: us-east-1
-  CLUSTER: orders-demo
+  CLUSTER: shipyard
 
 jobs:
   find:
     name: Find stale previews
     runs-on: ubuntu-latest
-    # orders-demo-preview trusts pull_request and this environment, not every workflow on main.
+    # shipyard-preview trusts pull_request and this environment, not every workflow on main.
     environment: preview-reaper
     permissions:
       id-token: write
@@ -33,7 +33,7 @@ jobs:
     steps:
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
-          role-to-assume: arn:aws:iam::983889169993:role/orders-demo-preview
+          role-to-assume: arn:aws:iam::983889169993:role/shipyard-preview
           aws-region: us-east-1
 
       - name: List preview resources and check their PRs
@@ -42,7 +42,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           found=$(mktemp)
-          if listener=$(aws ssm get-parameter --name /orders-demo/https-listener-arn --query Parameter.Value --output text 2>/dev/null); then
+          if listener=$(aws ssm get-parameter --name /shipyard/https-listener-arn --query Parameter.Value --output text 2>/dev/null); then
             {
             aws ecs list-services --cluster "$CLUSTER" --query 'serviceArns[]' --output text | tr '\t' '\n' \
               | sed -nE 's#.*/(pr-[0-9]+)$#\1#p'
@@ -55,9 +55,9 @@ jobs:
           else
             echo "Environment is down; checking task definitions only"
           fi
-          aws ecs list-task-definitions --family-prefix orders-demo-pr- --status ACTIVE \
+          aws ecs list-task-definitions --family-prefix shipyard-pr- --status ACTIVE \
             --query 'taskDefinitionArns[]' --output text | tr '\t' '\n' \
-            | sed -nE 's#.*/orders-demo-(pr-[0-9]+):[0-9]+$#\1#p' >>"$found"
+            | sed -nE 's#.*/shipyard-(pr-[0-9]+):[0-9]+$#\1#p' >>"$found"
 
           stale=()
           while read -r n; do
@@ -99,7 +99,7 @@ jobs:
     steps:
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
-          role-to-assume: arn:aws:iam::983889169993:role/orders-demo-preview
+          role-to-assume: arn:aws:iam::983889169993:role/shipyard-preview
           aws-region: us-east-1
 
       - name: Drop pr_<N> databases of PRs that are not open
@@ -107,8 +107,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           names=(subnets preview/security-group preview/dropdb-family preview/log-group demo-run)
-          params=$(aws ssm get-parameters --names "${names[@]/#//orders-demo/}" --query 'Parameters[].[Name,Value]' --output json)
-          get() { jq -r --arg n "/orders-demo/$1" '.[] | select(.[0] == $n) | .[1]' <<<"$params"; }
+          params=$(aws ssm get-parameters --names "${names[@]/#//shipyard/}" --query 'Parameters[].[Name,Value]' --output json)
+          get() { jq -r --arg n "/shipyard/$1" '.[] | select(.[0] == $n) | .[1]' <<<"$params"; }
           family=$(get preview/dropdb-family)
           if [ -z "$family" ]; then echo "Environment is down; no databases to check"; exit 0; fi
           keep=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 1000 --json number --jq '[.[].number | tostring] | join(" ")')
@@ -117,7 +117,7 @@ jobs:
           network="awsvpcConfiguration={subnets=[$(get subnets)],securityGroups=[$(get preview/security-group)],assignPublicIp=ENABLED}"
           run=$(aws ecs run-task --cluster "$CLUSTER" --task-definition "$family" --launch-type FARGATE \
             --started-by preview-reaper --network-configuration "$network" --overrides "$overrides" \
-            --tags key=preview,value=pr-reaper key=project,value=orders-demo key=demo-run,value="$(get demo-run)")
+            --tags key=preview,value=pr-reaper key=project,value=shipyard key=demo-run,value="$(get demo-run)")
           task=$(jq -r '.tasks[0].taskArn // empty' <<<"$run")
           if [ -z "$task" ]; then echo "::error::RunTask failed: $(jq -c .failures <<<"$run")"; exit 1; fi
           for _ in $(seq 1 120); do

@@ -13,7 +13,7 @@ resource "aws_ecs_cluster_capacity_providers" "this" {
 }
 
 resource "aws_cloudwatch_log_group" "this" {
-  # metrics: the collector sidecars' EMF records (CloudWatch turns them into OrdersDemo metrics).
+  # metrics: the collector sidecars' EMF records (CloudWatch turns them into Shipyard metrics).
   for_each          = toset(["api-prod", "api-staging", "console", "migrate", "loadgen", "preview", "metrics"])
   name              = "/ecs/${local.name}/${each.key}"
   retention_in_days = 7
@@ -26,7 +26,7 @@ locals {
 
   appconfig_env = {
     for env in ["prod", "staging", "preview"] : env => [
-      { name = "APPCONFIG_APPLICATION", value = "orders-demo" },
+      { name = "APPCONFIG_APPLICATION", value = "shipyard" },
       { name = "APPCONFIG_ENVIRONMENT", value = env },
       { name = "APPCONFIG_PROFILE", value = "feature-flags" },
     ]
@@ -51,7 +51,7 @@ locals {
   # API tasks run an ADOT collector sidecar that takes OTLP on localhost:4317 (gRPC) and 4318 (HTTP):
   # traces go to X-Ray (task role: AWSXRayDaemonWriteAccess), and the API's per-endpoint request metric
   # goes to CloudWatch as EMF in the metrics log group (task role: PutLogEvents there, iam.tf), which
-  # CloudWatch turns into namespace OrdersDemo, metric RequestDuration (seconds; SampleCount = requests,
+  # CloudWatch turns into namespace Shipyard, metric RequestDuration (seconds; SampleCount = requests,
   # p95 = latency), dimension sets in otel_metric_dimensions. The alarms stay on ALB metrics.
   # ADOT v0.51 has no transform processor, so status_class comes from the app (docs/contracts.md).
   otel_collector_image = "public.ecr.aws/aws-observability/aws-otel-collector:v0.51.0"
@@ -90,7 +90,7 @@ locals {
       exporters = {
         awsxray = {}
         awsemf = {
-          namespace                        = "OrdersDemo"
+          namespace                        = "Shipyard"
           log_group_name                   = aws_cloudwatch_log_group.this["metrics"].name
           log_stream_name                  = k
           resource_to_telemetry_conversion = { enabled = true }
@@ -340,7 +340,7 @@ resource "aws_ecs_task_definition" "loadgen" {
 }
 
 # Drops PR databases on the non-prod instance: preview-down.yml runs it with PR=<N> when a PR closes, the
-# reaper with KEEP=<open PR numbers> to drop every other pr_<N>. Named orders-demo-pr-* so the GitHub
+# reaper with KEEP=<open PR numbers> to drop every other pr_<N>. Named shipyard-pr-* so the GitHub
 # preview role may run it; it uses the preview execution role and security group, which reach only the
 # non-prod database (the same access a PR's own preview already has).
 locals {

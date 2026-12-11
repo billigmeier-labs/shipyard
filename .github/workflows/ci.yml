@@ -184,7 +184,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
     # The release environment (main and gh-readonly-queue/main/* only) is what lets this job assume
-    # orders-demo-release; other workflows on main cannot push release images.
+    # shipyard-release; other workflows on main cannot push release images.
     environment: release
     permissions:
       contents: read
@@ -196,7 +196,7 @@ jobs:
           nuget-cache: "false"
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
-          role-to-assume: arn:aws:iam::983889169993:role/orders-demo-release
+          role-to-assume: arn:aws:iam::983889169993:role/shipyard-release
           aws-region: us-east-1
       - id: ecr
         uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2

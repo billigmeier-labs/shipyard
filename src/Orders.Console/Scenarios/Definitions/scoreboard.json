@@ -33,7 +33,7 @@
         "label": "Show the teardown",
         "kind": "note.show",
         "args": {
-          "text": "just env down\n  1. Closes the open demo PRs and deletes their branches, deletes the demo issues\n  2. terraform destroy: ECS services and tasks, both databases, the load balancer, alarms, AppConfig flags, logs\n  3. Checks that nothing tagged project=orders-demo is left\nKept: the repo and its history, the Terraform state bucket, the OIDC provider, the joshb.app zone, and this run's scoreboard ({snapshot})",
+          "text": "just env down\n  1. Closes the open demo PRs and deletes their branches, deletes the demo issues\n  2. terraform destroy: ECS services and tasks, both databases, the load balancer, alarms, AppConfig flags, logs\n  3. Checks that nothing tagged project=shipyard is left\nKept: the repo and its history, the Terraform state bucket, the OIDC provider, the joshb.app zone, and this run's scoreboard ({snapshot})",
           "url": "{snapshotUrl}"
         }
       },

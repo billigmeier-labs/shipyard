@@ -52,14 +52,14 @@ Seed data (development, staging, preview, and prod since this is a demo): 20 cus
 | `OTEL_METRICS_EXPORTER` | Previews set `none` (their collector takes traces only) |
 | `OTEL_SERVICE_NAME` | Service name on traces (default `orders-api`); ECS sets `orders-api-prod`, `orders-api-staging`, `orders-api-preview` |
 
-In ECS every API task (prod, staging, previews) runs an `otel-collector` sidecar (ADOT collector, non-essential) next to the API container; the API sends OTLP to `http://localhost:4317` and the collector forwards traces to X-Ray. In prod and staging it also sends the per-endpoint request metric to CloudWatch (EMF records in log group `/ecs/orders-demo/metrics`); previews send traces only. Alarms stay on the ALB metrics.
+In ECS every API task (prod, staging, previews) runs an `otel-collector` sidecar (ADOT collector, non-essential) next to the API container; the API sends OTLP to `http://localhost:4317` and the collector forwards traces to X-Ray. In prod and staging it also sends the per-endpoint request metric to CloudWatch (EMF records in log group `/ecs/shipyard/metrics`); previews send traces only. Alarms stay on the ALB metrics.
 
 Per-endpoint metrics (what the API must export and what CloudWatch then has):
 
 - The API exports ASP.NET Core's `http.server.request.duration` histogram (seconds; meter `Microsoft.AspNetCore.Hosting`) with its `http.route` attribute, plus an attribute **`status_class`** = `2xx`, `3xx`, `4xx` or `5xx` that the API adds itself (for example through `IHttpMetricsTagsFeature` after the response is written; the ADOT collector has no transform processor to derive it). Use a base-2 exponential histogram for that instrument so CloudWatch can compute percentiles. Other instruments are dropped by the collector. The API does exactly this (`Infrastructure/Telemetry.cs`) and leaves `/health` requests out; `OTEL_METRICS_EXPORTER=none` turns metrics off.
 - Resource attributes: `service.name` (from `OTEL_SERVICE_NAME`, e.g. `orders-api-prod`) and `deployment.environment.name` (`APP_ENVIRONMENT`: `prod`, `staging`).
-- CloudWatch: namespace **`OrdersDemo`**, metric **`RequestDuration`** (seconds; `SampleCount` = requests, `p95` = latency, `status_class=5xx` = errors), dimension sets `[service, environment, endpoint, status_class]`, `[service, environment, endpoint]`, `[service, environment, status_class]`, `[service, environment]`, where `endpoint` is the route template (`/api/orders/{id}`).
-- Also in `OrdersDemo`: `TaskStops` (dimension `group` = `service:api-prod` etc.), service tasks that crashed, failed to start or failed health checks.
+- CloudWatch: namespace **`Shipyard`**, metric **`RequestDuration`** (seconds; `SampleCount` = requests, `p95` = latency, `status_class=5xx` = errors), dimension sets `[service, environment, endpoint, status_class]`, `[service, environment, endpoint]`, `[service, environment, status_class]`, `[service, environment]`, where `endpoint` is the route template (`/api/orders/{id}`).
+- Also in `Shipyard`: `TaskStops` (dimension `group` = `service:api-prod` etc.), service tasks that crashed, failed to start or failed health checks.
 
 Feature flags: `searchV2` (ranked full-text search), `faultSlowSearch` (adds 2 s to `percent`% of searches, default 20), `faultFailOrders` (`percent`% of order creates return 500, default 20). The app reads them with Microsoft.FeatureManagement: a custom feature definition provider over the AppConfig poller, `AlwaysOn` for an enabled flag, and a `Percent` filter for fault flags and any flag with a `percent` attribute. A fault that fires logs a `FaultInjected` warning with the flag and percent.
 
@@ -69,7 +69,7 @@ Request header `X-Journey: <journey>` (letters, digits, `-`, `_`, `.`, up to 40 
 
 ## Load generator
 
-On ECS it is task definition `orders-demo-loadgen` (container `loadgen`, SSM `/orders-demo/loadgen/family`), started with `RunTask` by the console or `just load start`: started-by `orders-console`, tags `project=orders-demo`, `component=loadgen` (the console may stop only tasks with it) and `demo-run=<N>`, overrides `SCENARIO` and `DURATION_MINUTES`, subnets and security group from `/orders-demo/subnets` and `/orders-demo/task-security-group`, public IP on. `just load stop` stops every running task started by `orders-console`.
+On ECS it is task definition `shipyard-loadgen` (container `loadgen`, SSM `/shipyard/loadgen/family`), started with `RunTask` by the console or `just load start`: started-by `orders-console`, tags `project=shipyard`, `component=loadgen` (the console may stop only tasks with it) and `demo-run=<N>`, overrides `SCENARIO` and `DURATION_MINUTES`, subnets and security group from `/shipyard/subnets` and `/shipyard/task-security-group`, public IP on. `just load stop` stops every running task started by `orders-console`.
 
 Env `TARGET_BASE_URL` (the task definition points it at production, `https://demo.joshb.app`), `SCENARIO` (`normal` ≈ 5 req/s, `peak` ≈ 25, `spike` = normal with a 60 s burst to 60, `soak` = normal, default 30 min), `DURATION_MINUTES` (default 5). Journeys: `browse-products`, `search`, `view-orders`, `create-order`, `advance-order`; every request sends `X-Journey: <journey>` (`setup` for the catalog read and the restock). 5xx and no-response count as failures; 4xx (409 out of stock or a lost race) are expected. Before the scenario starts it restocks every product with stock below 20 up to 100 (via `POST /api/products/{id}/restock`) and logs how many; a failed restock is logged and the run continues. Ends with a summary per endpoint on stdout.
 
@@ -80,8 +80,8 @@ Env `TARGET_BASE_URL` (the task definition points it at production, `https://dem
 - Labels: `demo`, `agent`, `needs-human`, `incident`, `risk:low`, `risk:medium`, `risk:high`, `difficulty:low`, `difficulty:medium`, `difficulty:high`, `mutation`, `flaky`, `agent:failed-once`, `bypass:build`. PRs get `risk:low` or `risk:high` (and `agent` for the agent's PRs) from the AI review.
 - The nightly Mutation workflow reports its score as an annotation `::notice title=mutation-score::<pct>` (e.g. `72.4`); the console counts open `flaky` issues (opened by the nightly Flaky tests workflow, one per test, marker `<!-- flaky-test: <Namespace.Class.Method> -->`).
 - Demo branches: `demo/canned-bug` (bad-deploy) and `demo/guardrails` (a newly skipped test plus an edit to `.github/workflows/ci.yml`), both main plus one commit, rebuilt by `just demo reset`.
-- Secrets (repo): `ANTHROPIC_API_KEY`, `AUTOMATION_APP_ID` + `AUTOMATION_APP_KEY` (the `orders-automation` GitHub App: workflows mint a short-lived token with `actions/create-github-app-token`, so labels, comments, issues and auto-merge show as `orders-automation[bot]`), `AUTOMATION_TOKEN` (fine-grained PAT, now only for the AWS alarm → `repository_dispatch` API destination and the console, which acts for the presenter), `CONSOLE_VERIFICATION_TOKEN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. AWS access is OIDC, no keys.
-- GitHub environments (the AWS roles trust them, not branches): `staging` and `production` (deploy jobs, role `orders-demo-deploy`; main only), `release` (merge-queue release image job, deploy Prepare and `images.yml`, role `orders-demo-release`; main and `gh-readonly-queue/main/*`), `preview-reaper` (nightly reaper, role `orders-demo-preview`; main only). PR previews assume `orders-demo-preview` with the `pull_request` subject. The roles also pin the workflow file (`job_workflow_ref`, `infra/terraform/base/iam_github.tf`): add a new workflow there before it can assume a role.
+- Secrets (repo): `CLAUDE_CODE_OAUTH_TOKEN` (also Dependabot), `AUTOMATION_APP_ID` + `AUTOMATION_APP_KEY` (the `shipyard-automation` GitHub App: workflows mint a short-lived token with `actions/create-github-app-token`, so labels, comments, issues and auto-merge show as `shipyard-automation[bot]`), `AUTOMATION_TOKEN` (fine-grained PAT, now only for the AWS alarm → `repository_dispatch` API destination and the console, which acts for the presenter), `CONSOLE_VERIFICATION_TOKEN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. AWS access is OIDC, no keys.
+- GitHub environments (the AWS roles trust them, not branches): `staging` and `production` (deploy jobs, role `shipyard-deploy`; main only), `release` (merge-queue release image job, deploy Prepare and `images.yml`, role `shipyard-release`; main and `gh-readonly-queue/main/*`), `preview-reaper` (nightly reaper, role `shipyard-preview`; main only). PR previews assume `shipyard-preview` with the `pull_request` subject. The roles also pin the workflow file (`job_workflow_ref`, `infra/terraform/base/iam_github.tf`): add a new workflow there before it can assume a role.
 - Production pause: `just prod pause` makes you a required reviewer on the `production` environment, so production deploy jobs (API and console) wait in Actions; `just prod resume` removes it and approves the waiting ones; `just prod status`.
 
 ## Images and hosts
@@ -90,18 +90,18 @@ Env `TARGET_BASE_URL` (the task definition points it at production, `https://dem
 - Release image tag: the commit SHA from the `merge_group` run (equal to the commit that lands on `main`). Preview tag: `orders-api-preview:pr-<N>`.
 - Hosts: `demo.joshb.app` (prod), `staging.demo.joshb.app`, `pr-<N>.demo.joshb.app`, `console.demo.joshb.app`.
 - `images.yml` (workflow_dispatch, input `sha`) builds the three release images for a commit on main; `just env up` runs it because `just env down` deletes every image (the repositories stay).
-- Previews: database `pr_<N>` on the non-prod instance, dropped when the PR closes (task `orders-demo-pr-dropdb`, SSM `/orders-demo/preview/dropdb-family`) and by the nightly reaper for any PR that is not open.
+- Previews: database `pr_<N>` on the non-prod instance, dropped when the PR closes (task `shipyard-pr-dropdb`, SSM `/shipyard/preview/dropdb-family`) and by the nightly reaper for any PR that is not open.
 
 ## Demo runs, tags and metrics history
 
-- Every AWS resource is tagged `project=orders-demo` and `demo-run`: the run number `<N>` for everything `just env up` builds (and everything CI, previews and the console create: copy the tags or read `/orders-demo/demo-run`), `persistent` for what survives teardown (base layer: GitHub roles, ECR repositories, the counter, the metrics bucket). Previews add `preview=pr-<N>`, load generator tasks `component=loadgen`.
-- SSM `/orders-demo/demo-run`: the current run N (`just env up` increments it for a fresh environment). The console reads it.
-- SSM `/orders-demo/metrics-bucket`: S3 bucket (persistent) for per-run snapshots. The console writes **`runs/<N>.json`** (and may list and read `runs/`) so runs can be compared after teardown; its task role can do exactly that.
+- Every AWS resource is tagged `project=shipyard` and `demo-run`: the run number `<N>` for everything `just env up` builds (and everything CI, previews and the console create: copy the tags or read `/shipyard/demo-run`), `persistent` for what survives teardown (base layer: GitHub roles, ECR repositories, the counter, the metrics bucket). Previews add `preview=pr-<N>`, load generator tasks `component=loadgen`.
+- SSM `/shipyard/demo-run`: the current run N (`just env up` increments it for a fresh environment). The console reads it.
+- SSM `/shipyard/metrics-bucket`: S3 bucket (persistent) for per-run snapshots. The console writes **`runs/<N>.json`** (and may list and read `runs/`) so runs can be compared after teardown; its task role can do exactly that.
 - Cost Explorer by tag needs `project` and `demo-run` activated as cost allocation tags (Billing console, once).
 
 ## Alarms and dashboards
 
-Alarms are named `orders-demo-<service>-<kind>`; state changes go through EventBridge to `incident.yml` (`repository_dispatch` `alarm`), and the console lists them by the prefix `orders-demo-`.
+Alarms are named `shipyard-<service>-<kind>`; state changes go through EventBridge to `incident.yml` (`repository_dispatch` `alarm`), and the console lists them by the prefix `shipyard-`.
 
 | Alarm | For | Fires when | Rolls a deploy back |
 | --- | --- | --- | --- |
@@ -111,10 +111,10 @@ Alarms are named `orders-demo-<service>-<kind>`; state changes go through EventB
 | `-unhealthy` | api-prod, api-staging | a target fails the ALB health check for 2 minutes | no |
 | `-task-restarts` | api-prod, api-staging | a task crashed, failed to start or failed health checks in the last 5 minutes | no |
 
-Dashboards: `orders-demo-prod`, `orders-demo-staging` (CloudWatch).
+Dashboards: `shipyard-prod`, `shipyard-staging` (CloudWatch).
 
 ## Console events
 
 The console reads GitHub and AWS directly; it records what it saw as events `{ at, kind, subject, detail, url }` with `kind` in `issue.opened, issue.labeled, issue.assigned, pr.opened, check.completed, pr.merged, deploy.started, deploy.succeeded, deploy.rolledback, alarm.alarm, alarm.ok, preview.up, preview.down`. Deploy events have subject `staging` or `prod`, from the deploy run's `Staging` and `Production` jobs, and detail `main: <commit title>` (which carries `(#<pr>)`).
 
-Demo runs: SSM `/orders-demo/demo-run` holds the run number `N` (resources are tagged `demo-run=N`); the console writes the scoreboard snapshot to the bucket named in SSM `/orders-demo/metrics-bucket`, key `runs/<N>.json`, and lists `runs/` for past runs. The bucket survives `just env down`.
+Demo runs: SSM `/shipyard/demo-run` holds the run number `N` (resources are tagged `demo-run=N`); the console writes the scoreboard snapshot to the bucket named in SSM `/shipyard/metrics-bucket`, key `runs/<N>.json`, and lists `runs/` for past runs. The bucket survives `just env down`.

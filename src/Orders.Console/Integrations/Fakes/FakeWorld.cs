@@ -15,11 +15,11 @@ public sealed class FakeWorld :
     IGitHubService, IEventSource, IMonitoringService, IDeploymentService, ICostService,
     IFeatureFlagService, ILoadGenerator, IEnvironmentProbe, IDemoRuns
 {
-    public const string Automation = "orders-demo-automation";
+    public const string Automation = "shipyard-automation";
     public const string CannedBugBranch = "demo/canned-bug";
     public const string GuardrailsBranch = "demo/guardrails";
     public const string DemoRun = "7";
-    public const string MetricsBucket = "orders-demo-metrics-fake";
+    public const string MetricsBucket = "shipyard-metrics-fake";
     public const string ErrorAlarm = "orders-prod-5xx-rate";
     public const string FaultFlag = "searchV2";
 
@@ -330,7 +330,7 @@ public sealed class FakeWorld :
             After(1, () => FireAlarm(ErrorAlarm, "5xx rate 14% over 1 minute (threshold 2%)"));
             After(2, () => AddIssue(
                 "Incident: GET /api/search returning 500s for multi-word terms",
-                "Alarm orders-demo-api-prod-5xx fired. Multi-word searches fail with a tsquery syntax error in SearchV2 since the searchV2 flag was turned on. No deploy in the last hour.",
+                "Alarm shipyard-api-prod-5xx fired. Multi-word searches fail with a tsquery syntax error in SearchV2 since the searchV2 flag was turned on. No deploy in the last hour.",
                 ["incident"],
                 "github-actions[bot]"));
         }

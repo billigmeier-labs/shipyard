@@ -46,7 +46,7 @@ Build context: the repo root (like the API).
 | `GOOGLE_HOSTED_DOMAIN` | `billigmeier.org` | Only verified accounts of this Google Workspace domain get in |
 | `DATAPROTECTION_KEYS_PATH` | | Directory for Data Protection keys (sign-in cookies survive restarts and work across tasks) |
 | `GITHUB_TOKEN` | | Token for the GitHub API (the automation PAT): issues, PRs, checks, Actions read; issues and PRs write |
-| `GITHUB_REPOSITORY` | `billigmeier-labs/orders-demo` | |
+| `GITHUB_REPOSITORY` | `billigmeier-labs/shipyard` | |
 | `GITHUB_API_URL` | `https://api.github.com` | |
 | `AGENT_LOGIN` | `claude[bot]` | Author of agent PRs |
 | `GITHUB_WORKFLOWS` | `ci.yml,ai-review.yml,deploy.yml` | Workflows shown on Status; the first is used for CI duration (per run and per job) |
@@ -57,12 +57,12 @@ Build context: the repo root (like the API).
 | `ALARM_PREFIX` | `orders-` | Alarms shown and watched; the deploy alarms' `LoadBalancer`/`TargetGroup` dimensions (alarm names containing the ECS service names) say where to read each environment's ALB traffic |
 | `PROD_LOG_GROUP` | `/ecs/orders-api/prod` | Latest errors |
 | `ERROR_LOG_FILTER` | `?ERROR ?Error ?Exception` | CloudWatch Logs filter pattern |
-| `COST_PROJECT_TAG` | `orders-demo` | Cost Explorer filter on tag `project` (and `demo-run=<N>` for the run's cost) |
-| `DEMO_RUN_PARAMETER` | `/orders-demo/demo-run` | SSM parameter with the current demo run number |
-| `METRICS_BUCKET_PARAMETER`, `METRICS_BUCKET` | `/orders-demo/metrics-bucket`, unset | Where scoreboard snapshots go (`runs/<N>.json`); `METRICS_BUCKET` overrides the SSM lookup |
+| `COST_PROJECT_TAG` | `shipyard` | Cost Explorer filter on tag `project` (and `demo-run=<N>` for the run's cost) |
+| `DEMO_RUN_PARAMETER` | `/shipyard/demo-run` | SSM parameter with the current demo run number |
+| `METRICS_BUCKET_PARAMETER`, `METRICS_BUCKET` | `/shipyard/metrics-bucket`, unset | Where scoreboard snapshots go (`runs/<N>.json`); `METRICS_BUCKET` overrides the SSM lookup |
 | `MUTATION_SCORE_TARGET` | 60 | The scoreboard's mutation score target (Stryker's `low` threshold) |
-| `APPCONFIG_APPLICATION`, `APPCONFIG_ENVIRONMENT`, `APPCONFIG_PROFILE` | `orders-demo`, `prod`, `feature-flags` | Name or id of the feature-flag profile |
-| `APPCONFIG_DEPLOYMENT_STRATEGY` | `orders-demo-instant` | Name or id of the deployment strategy for flag toggles (see below) |
+| `APPCONFIG_APPLICATION`, `APPCONFIG_ENVIRONMENT`, `APPCONFIG_PROFILE` | `shipyard`, `prod`, `feature-flags` | Name or id of the feature-flag profile |
+| `APPCONFIG_DEPLOYMENT_STRATEGY` | `shipyard-instant` | Name or id of the deployment strategy for flag toggles (see below) |
 | `LOADGEN_TASK_DEFINITION`, `LOADGEN_CONTAINER` | `loadgen`, `loadgen` | Started with env `SCENARIO` and `DURATION_MINUTES`, `startedBy=orders-console` |
 | `LOADGEN_SUBNETS`, `LOADGEN_SECURITY_GROUPS` | | Comma-separated; required to start load |
 | `LOADGEN_ASSIGN_PUBLIC_IP` | `false` | |
@@ -78,7 +78,7 @@ else needs Google sign-in or the verification token. Page fetches and `/api/*` g
 Flag toggles deploy a new configuration version, and AppConfig allows one deployment per environment at a time,
 including its bake time. The predefined `AppConfig.AllAtOnce` bakes for 10 minutes, so a second toggle (or the
 incident scenario's reset) would fail for 10 minutes. The console expects a custom strategy named
-**`orders-demo-instant`**: `deployment_duration_in_minutes = 0`, `final_bake_time_in_minutes = 0`,
+**`shipyard-instant`**: `deployment_duration_in_minutes = 0`, `final_bake_time_in_minutes = 0`,
 `growth_factor = 100`, `growth_type = LINEAR`, `replicate_to = NONE`. Another name works if you set
 `APPCONFIG_DEPLOYMENT_STRATEGY`; names starting with `AppConfig.` are used as ids directly.
 
@@ -94,7 +94,7 @@ than one task or should keep sign-ins across deploys. Health check path: `/healt
 IAM the task role needs: `cloudwatch:DescribeAlarms`, `cloudwatch:DescribeAlarmHistory`, `cloudwatch:GetMetricData`, `logs:FilterLogEvents`,
 `ecs:DescribeServices`, `ecs:DescribeTaskDefinition`, `ecs:ListServiceDeployments`, `ecs:DescribeServiceRevisions`, `ecs:RunTask`, `ecs:TagResource` (on RunTask), `ecs:StopTask` (only tasks tagged `component=loadgen`), `ecs:ListTasks`, `ecs:DescribeTasks`, `iam:PassRole` (loadgen roles),
 `appconfig:List*`, `appconfig:GetHostedConfigurationVersion`, `appconfig:CreateHostedConfigurationVersion`,
-`appconfig:StartDeployment`, `ce:GetCostAndUsage`, `ssm:GetParameter` on `/orders-demo/demo-run` and `/orders-demo/metrics-bucket`,
+`appconfig:StartDeployment`, `ce:GetCostAndUsage`, `ssm:GetParameter` on `/shipyard/demo-run` and `/shipyard/metrics-bucket`,
 `s3:ListBucket` (prefix `runs/`) on the metrics bucket and `s3:GetObject` / `s3:PutObject` on `runs/*`. Without the ECS
 deployment-history permissions the deploy list falls back to the services' current deployments. For the run's cost, `demo-run`
 must be an activated cost allocation tag.
