@@ -1,0 +1,62 @@
+name: Code review trial
+
+# Temporary: runs /code-review on one PR by hand, to see whether it can replace the prompt in ai-review.yml.
+# It only writes to this run's log and summary: no PR comments, labels or merges. Delete once ai-review.yml
+# uses /code-review.
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR number to review
+        required: true
+      level:
+        description: /code-review effort level
+        default: medium
+
+permissions:
+  contents: read
+  pull-requests: read
+  id-token: write
+
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PR: ${{ inputs.pr }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Check out the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr checkout "$PR"
+          git fetch origin main
+
+      - name: /code-review
+        id: review
+        uses: anthropics/claude-code-action@b316733c35db57a22f891345e735bf74e2ed4ac8 # v1
+        with:
+          # Josh's Claude subscription (claude setup-token; 1Password Service - Agent Shipyard/claude-code-token).
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            Run /code-review ${{ inputs.level }} ${{ env.PR }} (PR #${{ env.PR }}; its branch is checked out, and
+            `gh pr diff ${{ env.PR }}` gives the diff even if it has already merged).
+            Don't post anything to GitHub. Then give your verdict: "block" if any finding is important under REVIEW.md,
+            otherwise "pass"; and the risk, "high" or "low", as REVIEW.md defines it.
+          claude_args: >-
+            --model claude-sonnet-5-5
+            --max-turns 150
+            --max-budget-usd 20
+            --allowedTools "Skill,Agent,Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue view:*)"
+            --json-schema '{"type":"object","required":["verdict","risk","summary","findings"],"properties":{"verdict":{"enum":["pass","block"]},"risk":{"enum":["low","high"]},"risk_reason":{"type":"string"},"summary":{"type":"string"},"findings":{"type":"array","items":{"type":"object","required":["severity","file","problem"],"properties":{"severity":{"enum":["important","nit","pre_existing"]},"file":{"type":"string"},"line":{"type":"integer"},"problem":{"type":"string"},"fix":{"type":"string"}}}}}}'
+
+      - name: Result
+        if: always()
+        env:
+          RESULT: ${{ steps.review.outputs.structured_output }}
+        run: |
+          echo "$RESULT" | jq . || echo "No structured result."
+          { echo '### /code-review trial on #'"$PR"; echo; echo '```json'; echo "$RESULT" | jq . 2>/dev/null || echo "$RESULT"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
