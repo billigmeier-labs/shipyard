@@ -139,6 +139,23 @@ public class AppConfigPollerTests
         Assert.Empty(logger.Entries);
     }
 
+    [Fact]
+    public async Task ShorterPollIntervalFromAppConfig_IsRaisedToTheFifteenSecondFloor()
+    {
+        var (client, fake) = FakeAppConfigData.Create();
+        var reply = Reply("""{ "a": { "enabled": true } }""");
+        reply.NextPollIntervalInSeconds = 1;
+        fake.Responses.Enqueue(reply);
+        var flags = new AppConfigFeatureFlags();
+
+        // Without the floor the poller would poll again after 1 s and dequeue from the empty script (throwing,
+        // so a warning would be logged); with it, it is still waiting when stopped.
+        var logger = await RunAsync(fake, client, flags, stopAfterPolls: 1, () => flags.IsEnabled("a"));
+
+        Assert.Single(fake.Polls);
+        Assert.DoesNotContain(logger.Entries, e => e.Level == LogLevel.Warning);
+        Assert.Contains((LogLevel.Information, "Feature flags updated from AppConfig: a=on"), logger.Entries);
+    }
 }
 
 // Separate classes run in parallel, so the two 15 s poll intervals overlap.

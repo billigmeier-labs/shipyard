@@ -37,12 +37,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - name: Automation app token
-        id: app
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          app-id: ${{ secrets.AUTOMATION_APP_ID }}
-          private-key: ${{ secrets.AUTOMATION_APP_KEY }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
 
@@ -62,6 +56,14 @@ jobs:
           name: stryker-report
           path: StrykerOutput/*/reports/
           retention-days: 14
+
+      # Made here, not at the start: app tokens last an hour, and a slow Stryker night runs past that.
+      - name: Automation app token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.AUTOMATION_APP_ID }}
+          private-key: ${{ secrets.AUTOMATION_APP_KEY }}
 
       # With the automation token so new issues start the agent (issues made with GITHUB_TOKEN start nothing).
       - name: Score, and open, update or close issues
