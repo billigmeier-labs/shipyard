@@ -77,6 +77,32 @@ public class OrderTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task Create_SeveralUnknownProducts_ListsThemSeparatedByCommas()
+    {
+        var customer = await _client.CreateCustomerAsync();
+
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+
+        var problem = await (await _client.Post("/api/orders", Api.OrderBody(customer.Id, (first, 1), (second, 1)))).ReadValidationProblemAsync();
+
+        Assert.Equal([$"Unknown product(s): {first}, {second}."], problem.Errors["lines"]);
+    }
+
+    [Fact]
+    public async Task Create_SeveralOutOfStock_ListsSkusSeparatedByCommas()
+    {
+        var customer = await _client.CreateCustomerAsync();
+        var one = await _client.CreateProductAsync(stock: 1);
+        var two = await _client.CreateProductAsync(stock: 1);
+
+        var problem = await (await _client.Post("/api/orders", Api.OrderBody(customer.Id, (one.Id, 2), (two.Id, 2))))
+            .ReadProblemAsync(HttpStatusCode.Conflict);
+
+        Assert.Equal($"Not enough stock for {one.Sku}, {two.Sku}.", problem.Detail);
+    }
+
+    [Fact]
     public async Task Create_NoLines_Returns400()
     {
         var customer = await _client.CreateCustomerAsync();
