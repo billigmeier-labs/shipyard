@@ -28,11 +28,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: Check out the PR
-        # By the PR's permanent ref, so a merged PR whose branch is deleted works too.
-        run: |
-          git fetch origin "pull/$PR/head:pr-$PR" main
-          git checkout "pr-$PR"
+      # Stays on main, where REVIEW.md is; /code-review fetches the PR itself by its number.
 
       - name: /code-review
         id: review
@@ -40,16 +36,14 @@ jobs:
         with:
           # Josh's Claude subscription (claude setup-token; 1Password Service - Agent Shipyard/claude-code-token).
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          prompt: |
-            Run /code-review ${{ inputs.level }} ${{ env.PR }} (PR #${{ env.PR }}; its branch is checked out, and
-            `gh pr diff ${{ env.PR }}` gives the diff even if it has already merged).
-            Don't post anything to GitHub. Then give your verdict: "block" if any finding is important under REVIEW.md,
-            otherwise "pass"; and the risk, "high" or "low", as REVIEW.md defines it.
+          show_full_output: true
+          # Exactly the command, so Claude Code runs /code-review itself; the verdict comes back through --json-schema.
+          prompt: "/code-review ${{ inputs.level }} ${{ env.PR }}"
           claude_args: >-
             --model claude-sonnet-5-5
             --max-turns 150
             --max-budget-usd 20
-            --allowedTools "Skill,Agent,Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue view:*)"
+            --allowedTools "Skill,Agent,Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checkout:*),Bash(gh issue view:*),Bash(git fetch:*)"
             --json-schema '{"type":"object","required":["verdict","risk","summary","findings"],"properties":{"verdict":{"enum":["pass","block"]},"risk":{"enum":["low","high"]},"risk_reason":{"type":"string"},"summary":{"type":"string"},"findings":{"type":"array","items":{"type":"object","required":["severity","file","problem"],"properties":{"severity":{"enum":["important","nit","pre_existing"]},"file":{"type":"string"},"line":{"type":"integer"},"problem":{"type":"string"},"fix":{"type":"string"}}}}}}'
 
       - name: Result
