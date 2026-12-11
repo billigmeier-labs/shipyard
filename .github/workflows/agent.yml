@@ -81,7 +81,7 @@ jobs:
         id: just1
         continue-on-error: true  # GitHub release downloads sometimes 504
       - if: steps.just1.outcome == 'failure'
-        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2
         with:
           tool: just
 
@@ -110,7 +110,7 @@ jobs:
 
       - name: Claude works the issue
         id: work
-        uses: anthropics/claude-code-action@4fa93a88de49bbef68b10eb15aabedf28ca0e1ed # v1
+        uses: anthropics/claude-code-action@b316733c35db57a22f891345e735bf74e2ed4ac8 # v1
         with:
           # Josh's Claude subscription (claude setup-token; 1Password Service - Agent Shipyard/claude-code-token).
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -174,7 +174,7 @@ jobs:
         id: just2
         continue-on-error: true  # GitHub release downloads sometimes 504
       - if: steps.just2.outcome == 'failure'
-        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2
         with:
           tool: just
       # Only the latest AI review comment (posted by github-actions[bot]) is handed to the agent; other PR comments
@@ -188,7 +188,7 @@ jobs:
             --jq '[.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- ai-review -->")))] | last | .body // ""' > .agent-review.md
           [ -s .agent-review.md ] || { echo "::error::No AI review comment found."; exit 1; }
 
-      - uses: anthropics/claude-code-action@4fa93a88de49bbef68b10eb15aabedf28ca0e1ed # v1
+      - uses: anthropics/claude-code-action@b316733c35db57a22f891345e735bf74e2ed4ac8 # v1
         with:
           # Josh's Claude subscription (claude setup-token; 1Password Service - Agent Shipyard/claude-code-token).
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
