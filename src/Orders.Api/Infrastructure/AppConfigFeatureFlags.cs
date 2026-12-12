@@ -122,11 +122,11 @@ internal sealed partial class AppConfigPoller(
                     LogFlagsUpdated(summary);
                 }
             }
+            // Stryker disable once Block,Statement : equivalent mutants, see #118 and #140
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
-                // Without this return the loop reaches Task.Delay with the cancelled token, which throws at once and
-                // returns from the catch below, so no test can tell the difference (#118).
-                // Stryker disable once Statement : equivalent mutant, see #118
+                // Without this return (or the whole block) the loop reaches Task.Delay with the cancelled token, which
+                // throws at once and returns from the catch below, so no test can tell the difference.
                 return;
             }
 #pragma warning disable CA1031 // Any failure keeps the last flags and retries with a fresh session.
