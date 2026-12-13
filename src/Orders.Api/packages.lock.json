@@ -4,11 +4,11 @@
     "net11.0": {
       "AWSSDK.AppConfigData": {
         "type": "Direct",
-        "requested": "[4.1.0.3, )",
-        "resolved": "4.1.0.3",
-        "contentHash": "ky7JSxmtJ6jryIF3POVlJ1S+KLbRGxF2Sn+qBVLiSlGp5c4s7IftDoAg2koSDqV0I7ZSpRmoJWNr31Z5rht+fg==",
+        "requested": "[4.1.0.6, )",
+        "resolved": "4.1.0.6",
+        "contentHash": "8+fBOSBztfSw+jhcyGQ3EJaZPL6Yb2mhDMehtx59oIvOry/d0j+VIVPsWmhk/r8EQybckEnlkWRIWKL97YV47A==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.1.3, 5.0.0)"
+          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
         }
       },
       "Microsoft.EntityFrameworkCore.Design": {
@@ -116,8 +116,8 @@
       },
       "AWSSDK.Core": {
         "type": "Transitive",
-        "resolved": "4.1.1.3",
-        "contentHash": "3RoXkLV9Fa9We4ZgafbWoBGhYGEeB9XJUWN7Nr0jTgQoJMhI6aIdv1QPZJ849/kl+udW/yiuRjSiA5VrU+S7bw==",
+        "resolved": "4.1.3.1",
+        "contentHash": "gF3nG2BIMzR/5SHHEyRVjfJ5Gann5X9W69MqAxeJhpNioaLuhl9q54PjJviWcBMullaoYA8pfBAFy6CJfzUFSw==",
         "dependencies": {
           "AWSSDK.Extensions.Numerics": "[4.1.0, 5.0.0)",
           "System.IO.Hashing": "11.0.0"
