@@ -140,7 +140,7 @@ jobs:
       - name: Claude reviews
         id: review
         if: github.event_name == 'pull_request' && steps.override.outputs.active != 'true' && steps.state.outputs.fork != 'true'
-        uses: anthropics/claude-code-action@b316733c35db57a22f891345e735bf74e2ed4ac8 # v1
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1
         with:
           # Josh's Claude subscription (claude setup-token; 1Password Service - Agent Shipyard/claude-code-token).
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -168,7 +168,7 @@ jobs:
       - name: Verdict
         id: verdict
         if: steps.review.outcome == 'success'
-        uses: anthropics/claude-code-action@b316733c35db57a22f891345e735bf74e2ed4ac8 # v1
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           allowed_bots: "claude,claude[bot],dependabot,dependabot[bot],shipyard-automation,shipyard-automation[bot]"

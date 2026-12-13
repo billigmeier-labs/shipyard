@@ -82,7 +82,7 @@ jobs:
       - name: Claude investigates
         id: investigate
         if: env.STATE == 'ALARM' && steps.find.outputs.issue == ''
-        uses: anthropics/claude-code-action@b316733c35db57a22f891345e735bf74e2ed4ac8 # v1
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1
         env:
           GH_TOKEN: ${{ github.token }}
         with:
