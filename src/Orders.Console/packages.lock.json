@@ -4,66 +4,66 @@
     "net11.0": {
       "AWSSDK.AppConfig": {
         "type": "Direct",
-        "requested": "[4.1.0.6, )",
-        "resolved": "4.1.0.6",
-        "contentHash": "gz8VWKUC0QpeqkEEWj4VgCO1WNnyylxeq4iP6KXYh3EToL1AXU6OMErncOqtUBTNqYb/snAf9z4EbV1k2NLZZQ==",
+        "requested": "[4.1.100.1, )",
+        "resolved": "4.1.100.1",
+        "contentHash": "HjBN80dttRjkH4/YNGnBEZjoljV+PeJ+VcU5Q7YGt8WC/2OjzyD05uIQcrHYj+JBwr0vh2Z5kQkM6+zMKO2KSw==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
         }
       },
       "AWSSDK.CloudWatch": {
         "type": "Direct",
-        "requested": "[4.1.2.4, )",
-        "resolved": "4.1.2.4",
-        "contentHash": "/DD0j9XaHJbTeEz7iyV3ehpNWORvtZFVNr98lM0YCJ5pmjxXc10PFbZ+r5MG2+i2G1dTw3mWxOD1DYRUYRenmg==",
+        "requested": "[4.1.100.1, )",
+        "resolved": "4.1.100.1",
+        "contentHash": "+e0cbXfsNK5kkTqps8tcfOMLSFIruCftZu9nFzxFmss13ceMkz6gc9y8VlOShIu+nI039W2DT1aS3AsGwBWfCA==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.3.1, 5.0.0)",
-          "AWSSDK.Extensions.CborProtocol": "[4.1.0.6, 5.0.0)"
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)",
+          "AWSSDK.Extensions.CborProtocol": "[4.1.100.1, 5.0.0)"
         }
       },
       "AWSSDK.CloudWatchLogs": {
         "type": "Direct",
-        "requested": "[4.1.0.6, )",
-        "resolved": "4.1.0.6",
-        "contentHash": "EfS4JIkXRaIpYaPO+enUZwyJD4W0A64HXgHLG0wbUErwJy5lJyZnfTYLGQaknirHCNFhqjUV9zIY8f+gsThWww==",
+        "requested": "[4.1.102.1, )",
+        "resolved": "4.1.102.1",
+        "contentHash": "6NHOv9tjmQHeQ54EeMT2fBGYbm88BFoXm/+6YUFPThu6LsC/jdph5+PgzYxViy5HTp5SCrLmnMcObTptzBI+Uw==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
         }
       },
       "AWSSDK.CostExplorer": {
         "type": "Direct",
-        "requested": "[4.1.2.3, )",
-        "resolved": "4.1.2.3",
-        "contentHash": "JBghw7miefh2ILiWMwm9bU37HUbA8IIBQjiNMakLnZWkAvu9gZxw10MLhdgCNKfeQadekGP9lZ1ca5C8yfO1uw==",
+        "requested": "[4.1.100.1, )",
+        "resolved": "4.1.100.1",
+        "contentHash": "z1nwrDYkIORJa1BRDOQ22dYdD4r3sdIHNdq8AX2rTkSvmuucBsQZPhf8ZJhhf/rWyE1Bysf9TIKADsG8nsconA==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
         }
       },
       "AWSSDK.ECS": {
         "type": "Direct",
-        "requested": "[4.1.1.5, )",
-        "resolved": "4.1.1.5",
-        "contentHash": "lMT80i+1K5CEhUdtnr1xYs244E5Q0o+laRHsnUn1midrYwzj2WP5ToxuGNV83o90Y+YKOOsQnyONGEa0KVCPjg==",
+        "requested": "[4.1.101.1, )",
+        "resolved": "4.1.101.1",
+        "contentHash": "K11L0wvplb9oPqBebVB1Codxgl92isZLZPvOtJvxWSTstxKgBSzrV3G8NcQwGx+zGoYq/FIDrPP1Ti2MPii8pQ==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
         }
       },
       "AWSSDK.S3": {
         "type": "Direct",
-        "requested": "[4.1.4.3, )",
-        "resolved": "4.1.4.3",
-        "contentHash": "UKiIRQ5h5/TqZ1tBXUAqKErLRXcz5x0xR2mGh77F6HSSeYZW90YebjZ+Emu4nZZEURcc1QFdqqbA+KLSFL+t/w==",
+        "requested": "[4.1.100.2, )",
+        "resolved": "4.1.100.2",
+        "contentHash": "taRPmS9MAKsL7mbwaeWDq/VHVcSQOUEqC7G7FgztEJP0Ihfc9DTGFUXfRmlYZRo8e1Wo53U0y/KR8WoTR4RLpQ==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
         }
       },
       "AWSSDK.SimpleSystemsManagement": {
         "type": "Direct",
-        "requested": "[4.1.2.4, )",
-        "resolved": "4.1.2.4",
-        "contentHash": "cclCtalED4MdyYja+TMwrFTOTly1L8aR9JSQjRjI1eOLw69+yh2ndpObI8DynkYdg+mxiZ/fjZ8TtM9rTb2VnA==",
+        "requested": "[4.1.100.1, )",
+        "resolved": "4.1.100.1",
+        "contentHash": "KnuQzjLP8ClydBr018IEOn+cldVEZlqdHhjPlUhApm1ppBpe76IyXPHQx38GC5cfX+f61YZOIvYp+Omp5KJUcw==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
         }
       },
       "Microsoft.AspNetCore.Authentication.OpenIdConnect": {
@@ -77,25 +77,25 @@
       },
       "AWSSDK.Core": {
         "type": "Transitive",
-        "resolved": "4.1.3.1",
-        "contentHash": "gF3nG2BIMzR/5SHHEyRVjfJ5Gann5X9W69MqAxeJhpNioaLuhl9q54PjJviWcBMullaoYA8pfBAFy6CJfzUFSw==",
+        "resolved": "4.1.100.2",
+        "contentHash": "RFr59X/zFZuhAVDdUOY3O/WKTobh0DYDGwm4XTQojYEMbXKkkdAfIWBXYC60TIRsFJp7GS1cLKErPpRwB/86SQ==",
         "dependencies": {
-          "AWSSDK.Extensions.Numerics": "[4.1.0, 5.0.0)",
+          "AWSSDK.Extensions.Numerics": "[4.1.100, 5.0.0)",
           "System.IO.Hashing": "11.0.0"
         }
       },
       "AWSSDK.Extensions.CborProtocol": {
         "type": "Transitive",
-        "resolved": "4.1.0.6",
-        "contentHash": "ArERao/kg0X6olvBLzZlWWaeeS4+cFvYtkoZrECVHBhc18D5jVIgRcbpkvD9Vrk9c7YmX8d7PzRaU6RMV3c5bA==",
+        "resolved": "4.1.100.1",
+        "contentHash": "XdW8NnSfVROViDgADTI4CFJuQoXrXNjqJcWbxzrKEn60q0Nn9Gzv4S5ZcKas7kksqYZz++9H2qRa8t7gJa1NTQ==",
         "dependencies": {
-          "AWSSDK.Core": "4.1.3.1"
+          "AWSSDK.Core": "4.1.100.2"
         }
       },
       "AWSSDK.Extensions.Numerics": {
         "type": "Transitive",
-        "resolved": "4.1.0",
-        "contentHash": "hhoiXT1aUyVgIiQbQoqG3L1EEneqXDh2GKyH5izUlO6Rzi9GAAi8S6mlLiVwow23+EGg77zHjdmUi+ia3RSUTg=="
+        "resolved": "4.1.100",
+        "contentHash": "NrBfkUSdDNYI3HmFqPiK0RDVbEnTaXiu29JIPUCqftLhLxaFAy1DaZCzSMQeMSYPI22u+C6mUW6GVOSp7L+lRA=="
       },
       "Microsoft.IdentityModel.Abstractions": {
         "type": "Transitive",
